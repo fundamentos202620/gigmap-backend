@@ -1,0 +1,4 @@
+-- One database per service. Executed only on first initialization of the volume.
+CREATE DATABASE gigmap_monolith;
+CREATE DATABASE gigmap_analytics;
+CREATE DATABASE gigmap_notifications;

@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      mvc:
+        routes:
+          - id: analytics-service
+            uri: ${ANALYTICS_SERVICE_URL:http://localhost:8082}
+            predicates:
+              - Path=/api/v1/analytics,/api/v1/analytics/**
+          - id: notifications-service
+            uri: ${NOTIFICATIONS_SERVICE_URL:http://localhost:8083}
+            predicates:
+              - Path=/api/v1/notifications,/api/v1/notifications/**,/api/v1/device_tokens,/api/v1/device_tokens/**,/api/v1/device-tokens,/api/v1/device-tokens/**
+          - id: monolith
+            uri: ${MONOLITH_URL:http://localhost:8081}
+            predicates:
+              - Path=/api/v1/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
