@@ -1,0 +1,107 @@
+name: gigmap
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gigmap-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-gigmap}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-gigmap}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  monolith:
+    build:
+      context: .
+      dockerfile: monolith/Dockerfile
+    container_name: gigmap-monolith
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/gigmap_monolith
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      JPA_SHOW_SQL: "false"
+      ANALYTICS_SERVICE_URL: http://analytics-service:8082
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:8083
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: analytics-service/Dockerfile
+    container_name: gigmap-analytics
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/gigmap_analytics
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      JPA_SHOW_SQL: "false"
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notifications-service:
+    build:
+      context: .
+      dockerfile: notifications-service/Dockerfile
+    container_name: gigmap-notifications
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres:5432/gigmap_notifications
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      JPA_SHOW_SQL: "false"
+      FIREBASE_CREDENTIALS_PATH: /etc/secrets/firebase-service-account.json
+    volumes:
+      - ./secrets:/etc/secrets:ro
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: gigmap-gateway
+    environment:
+      SERVER_PORT: 8080
+      ANALYTICS_SERVICE_URL: http://analytics-service:8082
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:8083
+      MONOLITH_URL: http://monolith:8081
+    ports:
+      - "8080:8080"
+    depends_on:
+      - monolith
+      - analytics-service
+      - notifications-service
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
