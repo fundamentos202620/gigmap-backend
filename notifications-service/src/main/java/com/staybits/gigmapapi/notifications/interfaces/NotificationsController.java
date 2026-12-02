@@ -1,5 +1,6 @@
 package com.staybits.gigmapapi.notifications.interfaces;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -33,12 +34,13 @@ public class NotificationsController {
     }
 
     @PostMapping
-    @Operation(summary = "Create a new Notification", description = "Create a new Notification", responses = {
-            @ApiResponse(responseCode = "201", description = "Notification created successfully")
+    @Operation(summary = "Create a new Notification", description = "Send a push notification to a device token", responses = {
+            @ApiResponse(responseCode = "201", description = "Notification created successfully"),
+            @ApiResponse(responseCode = "400", description = "Missing parameter")
     })
-    public ResponseEntity<String> sendNotification(@RequestParam String token,
-            @RequestParam String title,
-            @RequestParam String body) {
+    public ResponseEntity<String> sendNotification(@Parameter(example = "fcm-device-token") @RequestParam String token,
+            @Parameter(example = "Rock Night") @RequestParam String title,
+            @Parameter(example = "Hoy a las 20:00") @RequestParam String body) {
         cloudMessagingService.sendNotification(token, title, body);
         return new ResponseEntity<>("Notification created!", HttpStatus.CREATED);
     }

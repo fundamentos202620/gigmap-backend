@@ -1,5 +1,6 @@
 package com.staybits.gigmapapi.notifications.interfaces.internal;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.staybits.gigmapapi.notifications.application.internal.services.NotificationDispatchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,7 +28,8 @@ public class InternalNotificationsController {
     }
 
     @PostMapping("/new-post")
-    @Operation(summary = "Notify all users of a new post")
+    @Operation(summary = "Notify all users of a new post", description = "Store and push the notice of a new post to every device except those of its author")
+    @ApiResponse(responseCode = "202", description = "Notification accepted")
     public ResponseEntity<Void> notifyAllUsersOfNewPost(@RequestBody NewPostNotificationRequest request) {
         notificationDispatchService.notifyAllUsersOfNewPost(
                 request.postId(),
@@ -39,7 +41,8 @@ public class InternalNotificationsController {
     }
 
     @PostMapping("/concert-reminder")
-    @Operation(summary = "Send a concert reminder to a user")
+    @Operation(summary = "Send a concert reminder to a user", description = "Store and push the reminder of a concert, once per user and concert")
+    @ApiResponse(responseCode = "202", description = "Notification accepted")
     public ResponseEntity<Void> sendConcertReminder(@RequestBody ConcertReminderRequest request) {
         notificationDispatchService.sendConcertReminder(
                 request.userId(),
@@ -51,7 +54,8 @@ public class InternalNotificationsController {
     }
 
     @PostMapping("/post-like")
-    @Operation(summary = "Notify a user that their post was liked")
+    @Operation(summary = "Notify a user that their post was liked", description = "Store and push the notice of a like to the author of the post")
+    @ApiResponse(responseCode = "202", description = "Notification accepted")
     public ResponseEntity<Void> notifyUserOfPostLike(@RequestBody PostLikeNotificationRequest request) {
         notificationDispatchService.notifyUserOfPostLike(
                 request.authorId(),
