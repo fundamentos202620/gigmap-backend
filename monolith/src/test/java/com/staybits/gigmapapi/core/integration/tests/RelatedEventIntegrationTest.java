@@ -1,18 +1,14 @@
 package com.staybits.gigmapapi.core.integration.tests;
 
+import com.staybits.gigmapapi.concerts.interfaces.acl.ConcertsContextFacade;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
 import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.support.UserReferences;
-import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
-import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
-import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.Genre;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.ConcertRepository;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.PlatformRepository;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.VenueRepository;
-import com.staybits.gigmapapi.concerts.interfaces.rest.resources.VenueResource;
+import com.staybits.gigmapapi.relatedevents.domain.model.entities.Venue;
+import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventStatus;
+import com.staybits.gigmapapi.relatedevents.infrastructure.persistence.jpa.repositories.VenueRepository;
+import com.staybits.gigmapapi.relatedevents.interfaces.rest.resources.VenueResource;
 import com.staybits.gigmapapi.relatedevents.domain.model.aggregates.RelatedEvent;
 import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventType;
 import com.staybits.gigmapapi.relatedevents.infrastructure.persistence.jpa.repositories.RelatedEventRepository;
@@ -33,6 +29,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @Transactional
@@ -44,8 +41,8 @@ class RelatedEventIntegrationTest {
     @Autowired
     private RelatedEventRepository relatedEventRepository;
 
-    @Autowired
-    private ConcertRepository concertRepository;
+    @MockitoBean
+    private ConcertsContextFacade concertsContextFacade;
 
     @MockitoBean
     private UsersContextFacade usersContextFacade;
@@ -53,8 +50,6 @@ class RelatedEventIntegrationTest {
     @Autowired
     private VenueRepository venueRepository;
 
-    @Autowired
-    private PlatformRepository platformRepository;
 
     @Test
     void testCreateRelatedEvent() {
@@ -63,14 +58,13 @@ class RelatedEventIntegrationTest {
         UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
         Venue venue = venueRepository.save(
                 new Venue("Venue " + uniqueSuffix, new BigDecimal("10.0"), new BigDecimal("20.0"), "Address", 5000));
-        Platform platform = platformRepository.save(new Platform("Platform " + uniqueSuffix, "http://platform.img"));
-        Concert concert = concertRepository.save(new Concert("Concert", LocalDateTime.now().plusDays(10), "Desc", "Img",
-                venue, ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
+        Long concertId = 1L;
+        when(concertsContextFacade.existsById(concertId)).thenReturn(true);
 
         VenueResource venueResource = new VenueResource("Venue " + uniqueSuffix, "Address", new BigDecimal("10.0"),
                 new BigDecimal("20.0"), 5000);
         CreateRelatedEventResource resource = new CreateRelatedEventResource(
-                concert.getId(),
+                concertId,
                 "Pre-Party " + uniqueSuffix,
                 LocalDateTime.now().plusDays(10).minusHours(2),
                 "Description",
@@ -100,11 +94,10 @@ class RelatedEventIntegrationTest {
         UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
         Venue venue = venueRepository.save(
                 new Venue("Venue " + uniqueSuffix, new BigDecimal("10.0"), new BigDecimal("20.0"), "Address", 5000));
-        Platform platform = platformRepository.save(new Platform("Platform " + uniqueSuffix, "http://platform.img"));
-        Concert concert = concertRepository.save(new Concert("Concert", LocalDateTime.now().plusDays(10), "Desc", "Img",
-                venue, ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
-        RelatedEvent event = relatedEventRepository.save(new RelatedEvent(concert, "Event", LocalDateTime.now().plusDays(5), "Desc",
-                EventType.PREVIA, venue, ConcertStatus.PUBLICADO, artist.id()));
+        Long concertId = 1L;
+        when(concertsContextFacade.existsById(concertId)).thenReturn(true);
+        RelatedEvent event = relatedEventRepository.save(new RelatedEvent(concertId, "Event", LocalDateTime.now().plusDays(5), "Desc",
+                EventType.PREVIA, venue, EventStatus.PUBLICADO, artist.id()));
 
         // Act
         ResponseEntity<RelatedEventResource> response = relatedEventsController.getRelatedEventById(event.getId());
@@ -122,11 +115,10 @@ class RelatedEventIntegrationTest {
         UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
         Venue venue = venueRepository.save(
                 new Venue("Venue " + uniqueSuffix, new BigDecimal("10.0"), new BigDecimal("20.0"), "Address", 5000));
-        Platform platform = platformRepository.save(new Platform("Platform " + uniqueSuffix, "http://platform.img"));
-        Concert concert = concertRepository.save(new Concert("Concert", LocalDateTime.now().plusDays(10), "Desc", "Img",
-                venue, ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
-        RelatedEvent event = relatedEventRepository.save(new RelatedEvent(concert, "Old Title", LocalDateTime.now().plusDays(5),
-                "Desc", EventType.PREVIA, venue, ConcertStatus.PUBLICADO, artist.id()));
+        Long concertId = 1L;
+        when(concertsContextFacade.existsById(concertId)).thenReturn(true);
+        RelatedEvent event = relatedEventRepository.save(new RelatedEvent(concertId, "Old Title", LocalDateTime.now().plusDays(5),
+                "Desc", EventType.PREVIA, venue, EventStatus.PUBLICADO, artist.id()));
 
         VenueResource venueResource = new VenueResource("New Venue", "New Address", new BigDecimal("11.0"),
                 new BigDecimal("21.0"), 6000);

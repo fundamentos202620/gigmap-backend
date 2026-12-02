@@ -1,7 +1,7 @@
 package com.staybits.gigmapapi.relatedevents.domain.model.commands;
 
-import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
+import com.staybits.gigmapapi.relatedevents.domain.model.entities.Venue;
+import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventStatus;
 
 import java.time.LocalDateTime;
 
@@ -11,6 +11,6 @@ public record UpdateRelatedEventCommand(
     LocalDateTime datehour,
     String descripcion,
     Venue venue,
-    ConcertStatus status
+    EventStatus status
 ) {
 }
