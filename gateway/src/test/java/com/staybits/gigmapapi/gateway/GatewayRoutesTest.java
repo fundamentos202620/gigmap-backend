@@ -2,7 +2,10 @@ package com.staybits.gigmapapi.gateway;
 
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,9 +29,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Each service is replaced by a server that answers with its own name.
  */
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GatewayRoutesTest {
 
+    private static final List<String> SERVICES = List.of("iam", "concerts", "communities", "connections",
+            "relatedevents", "analytics", "notifications");
     private static final List<HttpServer> SERVERS = new ArrayList<>();
 
     @Autowired
@@ -36,8 +42,7 @@ class GatewayRoutesTest {
 
     @DynamicPropertySource
     static void services(DynamicPropertyRegistry registry) throws IOException {
-        for (String service : List.of("iam", "concerts", "communities", "connections", "relatedevents",
-                "analytics", "notifications")) {
+        for (String service : SERVICES) {
             String url = start(service);
             registry.add(service.toUpperCase() + "_SERVICE_URL", () -> url);
         }
@@ -88,6 +93,15 @@ class GatewayRoutesTest {
         var response = restTemplate.exchange("/api/v1/concerts", HttpMethod.GET, new HttpEntity<>(headers), String.class);
 
         assertEquals("Bearer token", response.getHeaders().getFirst("X-Received-Authorization"));
+    }
+
+    @Test
+    @Order(Integer.MAX_VALUE)
+    void answersUnavailableWhenTheServiceIsDown() {
+        SERVERS.get(SERVICES.indexOf("notifications")).stop(0);
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE,
+                restTemplate.getForEntity("/api/v1/notifications/user/1", String.class).getStatusCode());
     }
 
     private static String start(String service) throws IOException {
