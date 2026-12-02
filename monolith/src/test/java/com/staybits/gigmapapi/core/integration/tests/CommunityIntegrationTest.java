@@ -1,8 +1,9 @@
 package com.staybits.gigmapapi.core.integration.tests;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.domain.model.commands.CreateCommunityCommand;
 import com.staybits.gigmapapi.communities.infrastructure.persistence.jpa.repositories.CommunityRepository;
@@ -33,8 +34,8 @@ class CommunityIntegrationTest {
     @Autowired
     private CommunityRepository communityRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @MockitoBean
+    private UsersContextFacade usersContextFacade;
 
     @Test
     void testCreateCommunity() {
@@ -120,17 +121,16 @@ class CommunityIntegrationTest {
         Community community = new Community(new CreateCommunityCommand("Join-" + uniqueSuffix, "Img", "Desc", "ROCK"));
         Community savedCommunity = communityRepository.save(community);
 
-        User user = new User("join-" + uniqueSuffix + "@example.com", "join-" + uniqueSuffix, "Joiner", Role.FAN);
-        User savedUser = userRepository.save(user);
+        UserReference savedUser = UserReferences.register(usersContextFacade, "FAN");
 
         // Act
-        ResponseEntity<Void> response = communitiesController.joinCommunity(savedCommunity.getId(), savedUser.getId());
+        ResponseEntity<Void> response = communitiesController.joinCommunity(savedCommunity.getId(), savedUser.id());
 
         // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
 
         // Verify in DB
         Community communityWithMembers = communityRepository.findById(savedCommunity.getId()).get();
-        assertTrue(communityWithMembers.getMembers().stream().anyMatch(m -> m.getId().equals(savedUser.getId())));
+        assertTrue(communityWithMembers.getMembers().contains(savedUser.id()));
     }
 }

@@ -1,7 +1,8 @@
 package com.staybits.gigmapapi.concerts.application.internal.schedulers;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
@@ -42,19 +43,9 @@ class ConcertReminderSchedulerTest {
 
         Venue venue = new Venue("Estadio Nacional",latitud,longitud, "Lima",5000);
         Platform platform = new Platform("YouTube", "img");
-        User artist = new User(
-                "artist@test.com",
-                "artist1",
-                "Roberto",
-                Role.ARTIST
-        );
+        UserReference artist = UserReferences.artist(1L);
 
-        User attendee = new User(
-                "fan@test.com",
-                "fan1",
-                "Alan",
-                Role.FAN
-        );
+        UserReference attendee = UserReferences.fan(2L);
 
         Concert concert = new Concert(
                 "Concert Test",
@@ -63,12 +54,12 @@ class ConcertReminderSchedulerTest {
                 "img",
                 venue,
                 ConcertStatus.PUBLICADO,
-                artist,
+                artist.id(),
                 Genre.ROCK,
                 platform
         );
 
-        concert.getAttendees().add(attendee);
+        concert.getAttendees().add(attendee.id());
 
         when(concertRepository.findByDatehourBetween(any(), any()))
                 .thenReturn(List.of(concert));

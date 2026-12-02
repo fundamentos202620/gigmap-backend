@@ -1,6 +1,6 @@
 package com.staybits.gigmapapi.communities.domain.model.aggregates;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
+import jakarta.persistence.Column;
 import com.staybits.gigmapapi.shared.domain.model.aggregates.AuditableAbstractAggregateRoot;
 
 import jakarta.persistence.Entity;
@@ -25,17 +25,16 @@ public class Thread extends AuditableAbstractAggregateRoot<Thread> {
     @JoinColumn(name = "community_id", nullable = false)
     private Community community;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
     public Thread() {}
 
-    public Thread(String title, String content, String imageUrl, Community community, User user) {
+    public Thread(String title, String content, String imageUrl, Community community, Long userId) {
         this.title = title;
         this.content = content;
         this.imageUrl = imageUrl;
         this.community = community;
-        this.user = user;
+        this.userId = userId;
     }
 }

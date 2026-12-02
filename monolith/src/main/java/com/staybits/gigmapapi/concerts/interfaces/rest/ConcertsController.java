@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.concerts.interfaces.rest;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.interfaces.rest.resources.UserResource;
-import com.staybits.gigmapapi.authentication.interfaces.rest.transform.UserResourceFromEntityAssembler;
+import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.concerts.domain.model.commands.DeleteConcertCommand;
 import com.staybits.gigmapapi.concerts.domain.model.queries.GetAllConcertsAttendedByUserIdQuery;
 import com.staybits.gigmapapi.concerts.domain.model.queries.GetAllConcertsQuery;
@@ -40,10 +40,13 @@ public class ConcertsController {
 
     private final ConcertCommandService concertCommandService;
     private final ConcertQueryService concertQueryService;
+    private final UsersContextFacade usersContextFacade;
 
-    public ConcertsController(ConcertCommandService concertCommandService, ConcertQueryService concertQueryService) {
+    public ConcertsController(ConcertCommandService concertCommandService, ConcertQueryService concertQueryService,
+            UsersContextFacade usersContextFacade) {
         this.concertCommandService = concertCommandService;
         this.concertQueryService = concertQueryService;
+        this.usersContextFacade = usersContextFacade;
     }
 
     @PostMapping
@@ -60,7 +63,7 @@ public class ConcertsController {
             return ResponseEntity.badRequest().build();
         }
 
-        var concertResponse = ConcertResourceFromEntityAssembler.toResourceFromEntity(concert);
+        var concertResponse = toResource(concert);
         return new ResponseEntity<>(concertResponse, HttpStatus.CREATED);
     }
 
@@ -77,7 +80,7 @@ public class ConcertsController {
             return ResponseEntity.notFound().build();
         }
 
-        var concertResources = ConcertResourceFromEntityAssembler.toResourcesFromEntities(concerts);
+        var concertResources = toResources(concerts);
         return ResponseEntity.ok(concertResources);
     }
 
@@ -94,7 +97,7 @@ public class ConcertsController {
             return ResponseEntity.notFound().build();
         }
 
-        var concertResource = ConcertResourceFromEntityAssembler.toResourceFromEntity(concert.get());
+        var concertResource = toResource(concert.get());
         return ResponseEntity.ok(concertResource);
     }
 
@@ -113,7 +116,7 @@ public class ConcertsController {
             return ResponseEntity.notFound().build();
         }
 
-        var concertResource = ConcertResourceFromEntityAssembler.toResourceFromEntity(concert);
+        var concertResource = toResource(concert);
         return ResponseEntity.ok(concertResource);
     }
 
@@ -149,7 +152,7 @@ public class ConcertsController {
                 return ResponseEntity.notFound().build();
             }
 
-            var concertResources = ConcertResourceFromEntityAssembler.toResourcesFromEntities(concerts);
+            var concertResources = toResources(concerts);
             return ResponseEntity.ok(concertResources);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();
@@ -169,7 +172,7 @@ public class ConcertsController {
             return ResponseEntity.notFound().build();
         }
 
-        var concertResources = ConcertResourceFromEntityAssembler.toResourcesFromEntities(concerts);
+        var concertResources = toResources(concerts);
         return ResponseEntity.ok(concertResources);
     }
 
@@ -188,7 +191,7 @@ public class ConcertsController {
             return ResponseEntity.notFound().build();
         }
 
-        var concertResource = ConcertResourceFromEntityAssembler.toResourceFromEntity(concert);
+        var concertResource = toResource(concert);
         return ResponseEntity.ok(concertResource);
     }
 
@@ -207,7 +210,7 @@ public class ConcertsController {
             return ResponseEntity.notFound().build();
         }
 
-        var concertResource = ConcertResourceFromEntityAssembler.toResourceFromEntity(concert);
+        var concertResource = toResource(concert);
         return ResponseEntity.ok(concertResource);
     }
 
@@ -217,12 +220,9 @@ public class ConcertsController {
             @ApiResponse(responseCode = "200", description = "Attendees found"),
             @ApiResponse(responseCode = "404", description = "Concert not found")
     })
-    public ResponseEntity<List<UserResource>> getAttendees(@PathVariable Long id) {
-        List<User> users = concertQueryService.getAttendeesByConcertId(id);
-        List<UserResource> resources = users.stream()
-            .map(UserResourceFromEntityAssembler::toResourceFromEntity)
-            .toList();
-        return ResponseEntity.ok(resources);
+    public ResponseEntity<List<UserReference>> getAttendees(@PathVariable Long id) {
+        var attendeeIds = concertQueryService.getAttendeesByConcertId(id);
+        return ResponseEntity.ok(List.copyOf(usersContextFacade.findByIds(attendeeIds).values()));
     }
 
     @GetMapping("/attended/{userId}")
@@ -237,10 +237,19 @@ public class ConcertsController {
         if (concertsAttended.isEmpty())
             return ResponseEntity.notFound().build();
 
-        var concertsAttendedResources = concertsAttended.stream()
-                .map(ConcertResourceFromEntityAssembler::toResourceFromEntity)
-                .toList();
+        var concertsAttendedResources = toResources(concertsAttended);
 
         return ResponseEntity.ok(concertsAttendedResources);
+    }
+
+    private ConcertResource toResource(Concert concert) {
+        return ConcertResourceFromEntityAssembler.toResourceFromEntity(concert,
+                usersContextFacade.findByIds(List.of(concert.getUserId())));
+    }
+
+    private List<ConcertResource> toResources(List<Concert> concerts) {
+        var artistIds = concerts.stream().map(Concert::getUserId).toList();
+        return ConcertResourceFromEntityAssembler.toResourcesFromEntities(concerts,
+                usersContextFacade.findByIds(artistIds));
     }
 }

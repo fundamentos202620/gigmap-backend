@@ -1,7 +1,7 @@
 package com.staybits.gigmapapi.communities.application.internal.commandservices;
 
 import org.springframework.stereotype.Service;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.communities.domain.model.commands.AddCommentCommand;
 import com.staybits.gigmapapi.communities.domain.model.entities.Comment;
 import com.staybits.gigmapapi.communities.domain.services.CommentCommandService;
@@ -11,13 +11,13 @@ import com.staybits.gigmapapi.communities.infrastructure.persistence.jpa.reposit
 @Service
 public class CommentCommandServiceImpl implements CommentCommandService {
     private final ThreadRepository threadRepository;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
     private final CommentRepository commentRepository;
 
-    public CommentCommandServiceImpl(ThreadRepository threadRepository, UserRepository userRepository,
+    public CommentCommandServiceImpl(ThreadRepository threadRepository, UsersContextFacade usersContextFacade,
             CommentRepository commentRepository) {
         this.threadRepository = threadRepository;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
         this.commentRepository = commentRepository;
     }
 
@@ -26,11 +26,11 @@ public class CommentCommandServiceImpl implements CommentCommandService {
         var thread = threadRepository.findById(command.threadId())
                 .orElseThrow(
                         () -> new IllegalArgumentException("Thread with id " + command.threadId() + " does not exist"));
-        var user = userRepository.findById(command.userId())
+        var user = usersContextFacade.findById(command.userId())
                 .orElseThrow(
                         () -> new IllegalArgumentException("User with id " + command.userId() + " does not exist"));
 
-        var comment = new Comment(command.content(), user, thread);
+        var comment = new Comment(command.content(), user.id(), thread);
 
         try {
             return commentRepository.save(comment);

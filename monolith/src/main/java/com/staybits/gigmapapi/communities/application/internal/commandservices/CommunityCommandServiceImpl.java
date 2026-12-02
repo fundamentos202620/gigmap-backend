@@ -5,8 +5,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.domain.model.commands.CreateCommunityCommand;
 import com.staybits.gigmapapi.communities.domain.model.commands.DeleteCommunityCommand;
@@ -19,11 +19,11 @@ import com.staybits.gigmapapi.communities.infrastructure.persistence.jpa.reposit
 @Service
 public class CommunityCommandServiceImpl implements CommunityCommandService {
     private final CommunityRepository communityRepository;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
 
-    public CommunityCommandServiceImpl(CommunityRepository communityRepository, UserRepository userRepository) {
+    public CommunityCommandServiceImpl(CommunityRepository communityRepository, UsersContextFacade usersContextFacade) {
         this.communityRepository = communityRepository;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
     }
 
     @Override
@@ -83,26 +83,22 @@ public class CommunityCommandServiceImpl implements CommunityCommandService {
 
     @Override
     public void handle(JoinCommunityCommand command) {
-        User user = userRepository.findById(command.userId())
+        UserReference user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Community community = communityRepository.findById(command.communityId())
                 .orElseThrow(() -> new RuntimeException("Community not found"));
 
-        boolean alreadyMember = community.getMembers()
-                .stream()
-                .anyMatch(member -> member.getId().equals(user.getId()));
+        boolean alreadyMember = community.getMembers().contains(user.id());
 
         if (alreadyMember) {
             throw new IllegalArgumentException("User is already a member of this community");
         }
 
-        community.getMembers().add(user);
-        user.getCommunitiesJoined().add(community);
+        community.getMembers().add(user.id());
 
         try {
             communityRepository.save(community);
-            userRepository.save(user);
         } catch (Exception e) {
             throw new IllegalArgumentException("Failed to join community: " + e.getMessage());
         }
@@ -110,26 +106,22 @@ public class CommunityCommandServiceImpl implements CommunityCommandService {
 
     @Override
     public void handle(LeaveCommunityCommand command) {
-        User user = userRepository.findById(command.userId())
+        UserReference user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Community community = communityRepository.findById(command.communityId())
                 .orElseThrow(() -> new RuntimeException("Community not found"));
 
-        boolean isMember = community.getMembers()
-                .stream()
-                .anyMatch(member -> member.getId().equals(user.getId()));
+        boolean isMember = community.getMembers().contains(user.id());
 
         if (!isMember) {
             throw new IllegalArgumentException("User is not a member of this community");
         }
         
-        community.getMembers().remove(user);
-        user.getCommunitiesJoined().remove(community);
+        community.getMembers().remove(user.id());
 
         try {
             communityRepository.save(community);
-            userRepository.save(user);
         } catch (Exception e) {
             throw new IllegalArgumentException("Failed to leave community: " + e.getMessage());
         }

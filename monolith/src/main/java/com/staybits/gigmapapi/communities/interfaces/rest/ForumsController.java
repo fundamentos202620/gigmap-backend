@@ -1,5 +1,7 @@
 package com.staybits.gigmapapi.communities.interfaces.rest;
 
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.communities.domain.model.entities.Comment;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -27,6 +29,7 @@ public class ForumsController {
     private final ForumQueryService forumQueryService;
     private final CommentCommandService commentCommandService;
     private final CommentQueryService commentQueryService;
+    private final UsersContextFacade usersContextFacade;
     private final ReactionCommandService reactionCommandService;
     private final ReactionQueryService reactionQueryService;
     private final ReportCommandService reportCommandService;
@@ -35,6 +38,7 @@ public class ForumsController {
                             ForumQueryService forumQueryService,
                             CommentCommandService commentCommandService,
                             CommentQueryService commentQueryService,
+                            UsersContextFacade usersContextFacade,
                             ReactionCommandService reactionCommandService,
                             ReactionQueryService reactionQueryService,
                             ReportCommandService reportCommandService) {
@@ -42,6 +46,7 @@ public class ForumsController {
         this.forumQueryService = forumQueryService;
         this.commentCommandService = commentCommandService;
         this.commentQueryService = commentQueryService;
+        this.usersContextFacade = usersContextFacade;
         this.reactionCommandService = reactionCommandService;
         this.reactionQueryService = reactionQueryService;
         this.reportCommandService = reportCommandService;
@@ -106,8 +111,10 @@ public class ForumsController {
             return ResponseEntity.notFound().build();
 
         var threadResource = ThreadResourceFromEntityAssembler.toResourceFromEntity(thread.get());
-        var comments = commentQueryService.handle(new GetCommentsByThreadIdQuery(threadId)).stream()
-                .map(CommentResourceFromEntityAssembler::toResourceFromEntity)
+        var threadComments = commentQueryService.handle(new GetCommentsByThreadIdQuery(threadId));
+        var authors = usersContextFacade.findByIds(threadComments.stream().map(Comment::getUserId).toList());
+        var comments = threadComments.stream()
+                .map(comment -> CommentResourceFromEntityAssembler.toResourceFromEntity(comment, authors))
                 .toList();
         var reactions = reactionQueryService.handle(new GetReactionsByTargetQuery(threadId, null)).stream()
                 .map(ReactionResourceFromEntityAssembler::toResourceFromEntity)
@@ -147,7 +154,8 @@ public class ForumsController {
         var comment = commentCommandService.handle(command);
         if (comment.getId() == null || comment.getId() <= 0)
             return ResponseEntity.badRequest().build();
-        var commentResponse = CommentResourceFromEntityAssembler.toResourceFromEntity(comment);
+        var commentResponse = CommentResourceFromEntityAssembler.toResourceFromEntity(comment,
+                usersContextFacade.findByIds(List.of(comment.getUserId())));
         return new ResponseEntity<>(commentResponse, HttpStatus.CREATED);
     }
 

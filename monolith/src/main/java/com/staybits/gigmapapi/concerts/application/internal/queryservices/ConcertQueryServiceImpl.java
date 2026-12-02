@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.concerts.application.internal.queryservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.queries.GetAllConcertsAttendedByUserIdQuery;
 import com.staybits.gigmapapi.concerts.domain.model.queries.GetAllConcertsQuery;
@@ -52,11 +51,11 @@ public class ConcertQueryServiceImpl implements ConcertQueryService {
 
     @Override
     public List<Concert> handle(GetAllConcertsAttendedByUserIdQuery query) {
-        return this.concertRepository.findByAttendees_Id(query.userId());
+        return this.concertRepository.findByAttendeesContaining(query.userId());
     }
 
     @Override
-    public List<User> getAttendeesByConcertId(Long concertId) {
+    public List<Long> getAttendeesByConcertId(Long concertId) {
         Concert concert = concertRepository.findById(concertId)
             .orElseThrow(() -> new IllegalArgumentException("Concert not found: " + concertId));
         return new ArrayList<>(concert.getAttendees());

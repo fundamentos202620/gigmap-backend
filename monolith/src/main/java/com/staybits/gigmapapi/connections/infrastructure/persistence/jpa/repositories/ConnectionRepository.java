@@ -10,9 +10,9 @@ import java.util.List;
 
 @Repository
 public interface ConnectionRepository extends JpaRepository<Connection, Long> {
-    @Query("SELECT c FROM Connection c WHERE c.fan1.id = :userId OR c.fan2.id = :userId")
+    @Query("SELECT c FROM Connection c WHERE c.fan1Id = :userId OR c.fan2Id = :userId")
     List<Connection> findByUserId(@Param("userId") Long userId);
 
-    @Query("SELECT COUNT(c) > 0 FROM Connection c WHERE (c.fan1.id = :userId1 AND c.fan2.id = :userId2) OR (c.fan1.id = :userId2 AND c.fan2.id = :userId1)")
+    @Query("SELECT COUNT(c) > 0 FROM Connection c WHERE (c.fan1Id = :userId1 AND c.fan2Id = :userId2) OR (c.fan1Id = :userId2 AND c.fan2Id = :userId1)")
     boolean areConnected(@Param("userId1") Long userId1, @Param("userId2") Long userId2);
 }

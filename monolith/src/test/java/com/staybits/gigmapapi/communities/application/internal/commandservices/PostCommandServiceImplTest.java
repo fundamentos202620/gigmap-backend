@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.communities.application.internal.commandservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Post;
 import com.staybits.gigmapapi.communities.domain.model.commands.*;
@@ -32,7 +32,7 @@ class PostCommandServiceImplTest {
     PostRepository postRepository;
 
     @Mock
-    UserRepository userRepository;
+    UsersContextFacade usersContextFacade;
 
     @InjectMocks
     PostCommandServiceImpl postCommandServiceImpl;
@@ -43,12 +43,7 @@ class PostCommandServiceImplTest {
 
         Community community = mock(Community.class);
 
-        User user = new User(
-                "correo@test.com",
-                "usuario1",
-                "Roberto",
-                Role.FAN
-        );
+        UserReference user = UserReferences.fan(1L);
 
         CreatePostCommand command =
                 new CreatePostCommand(
@@ -61,7 +56,7 @@ class PostCommandServiceImplTest {
         when(communityRepository.findById(1L))
                 .thenReturn(Optional.of(community));
 
-        when(userRepository.findById(1L))
+        when(usersContextFacade.findById(1L))
                 .thenReturn(Optional.of(user));
 
         when(postRepository.save(any(Post.class)))
@@ -76,57 +71,43 @@ class PostCommandServiceImplTest {
     @Test
     void Test_LikePost() {
 
-        User user = mock(User.class);
-        User author = mock(User.class);
-
-        when(user.getId()).thenReturn(1L);
-        when(user.getUsername()).thenReturn("usuario1");
-
-        when(author.getId()).thenReturn(2L);
+        UserReference user = UserReferences.fan(1L);
 
         Post post = mock(Post.class);
 
-        when(post.getLikedBy()).thenReturn(new java.util.ArrayList<>());
-        when(post.getUser()).thenReturn(author);
+        when(post.getLikedBy()).thenReturn(new java.util.HashSet<>());
+        when(post.getUserId()).thenReturn(2L);
 
         LikePostCommand command = new LikePostCommand(1L,1L);
 
-        when(userRepository.findById(1L))
+        when(usersContextFacade.findById(1L))
                 .thenReturn(Optional.of(user));
 
         when(postRepository.findById(1L))
                 .thenReturn(Optional.of(post));
 
-        when(user.getLikes())
-                .thenReturn(new java.util.ArrayList<>());
-
         postCommandServiceImpl.handle(command);
 
-        assertTrue(post.getLikedBy().contains(user));
+        assertTrue(post.getLikedBy().contains(user.id()));
     }
 
 
     @Test
     void Test_UnlikePost() {
 
-        User user = mock(User.class);
-
-        when(user.getId()).thenReturn(1L);
+        UserReference user = UserReferences.fan(1L);
 
         Post post = mock(Post.class);
 
-        java.util.ArrayList<User> likedUsers = new java.util.ArrayList<>();
-        likedUsers.add(user);
+        java.util.Set<Long> likedUsers = new java.util.HashSet<>();
+        likedUsers.add(user.id());
 
-        java.util.ArrayList<Post> likedPosts = new java.util.ArrayList<>();
-        likedPosts.add(post);
 
         when(post.getLikedBy()).thenReturn(likedUsers);
-        when(user.getLikes()).thenReturn(likedPosts);
 
         UnlikePostCommand command = new UnlikePostCommand(1L,1L);
 
-        when(userRepository.findById(1L))
+        when(usersContextFacade.findById(1L))
                 .thenReturn(Optional.of(user));
 
         when(postRepository.findById(1L))
@@ -134,7 +115,7 @@ class PostCommandServiceImplTest {
 
         postCommandServiceImpl.handle(command);
 
-        assertFalse(post.getLikedBy().contains(user));
+        assertFalse(post.getLikedBy().contains(user.id()));
     }
 
 
@@ -143,12 +124,7 @@ class PostCommandServiceImplTest {
 
         Community community = mock(Community.class);
 
-        User user = new User(
-                "correo@test.com",
-                "usuario1",
-                "Roberto",
-                Role.FAN
-        );
+        UserReference user = UserReferences.fan(1L);
 
         CreatePostCommand createCommand =
                 new CreatePostCommand(
@@ -158,7 +134,7 @@ class PostCommandServiceImplTest {
                         1L
                 );
 
-        Post post = new Post(createCommand, community, user);
+        Post post = new Post(createCommand, community, user.id(), user.username());
 
         UpdatePostCommand updateCommand =
                 new UpdatePostCommand(
@@ -186,12 +162,7 @@ class PostCommandServiceImplTest {
 
         Community community = mock(Community.class);
 
-        User user = new User(
-                "correo@test.com",
-                "usuario1",
-                "Roberto",
-                Role.FAN
-        );
+        UserReference user = UserReferences.fan(1L);
 
         CreatePostCommand createCommand =
                 new CreatePostCommand(
@@ -201,7 +172,7 @@ class PostCommandServiceImplTest {
                         1L
                 );
 
-        Post post = new Post(createCommand, community, user);
+        Post post = new Post(createCommand, community, user.id(), user.username());
 
         DeletePostCommand command =
                 new DeletePostCommand(1L);

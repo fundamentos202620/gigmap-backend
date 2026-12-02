@@ -12,6 +12,6 @@ import com.staybits.gigmapapi.communities.domain.model.aggregates.Post;
 public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findAllByCommunity(Community community);
 
-    List<Post> findByLikedBy_Id(Long userId);
+    List<Post> findByLikedByContaining(Long userId);
     List<Post> findAllByCommunityIdOrderByCreatedAtDesc(Long communityId);
 }

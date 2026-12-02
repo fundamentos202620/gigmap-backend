@@ -1,7 +1,8 @@
 package com.staybits.gigmapapi.concerts.application.internal.queryservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
@@ -43,12 +44,7 @@ class ConcertQueryServiceImplTest {
     Venue venue = new Venue("Estadio Nacional",latitud,longitud, "Lima",5000);
     Platform platform = new Platform("YouTube", "img");
 
-    User artist = new User(
-            "artist@test.com",
-            "artist1",
-            "Roberto",
-            Role.ARTIST
-    );
+    UserReference artist = UserReferences.artist(1L);
 
     Concert concert = new Concert(
             "Concert Test",
@@ -57,7 +53,7 @@ class ConcertQueryServiceImplTest {
             "img",
             venue,
             ConcertStatus.PUBLICADO,
-            artist,
+            artist.id(),
             Genre.ROCK,
             platform
     );
@@ -128,7 +124,7 @@ class ConcertQueryServiceImplTest {
 
         List<Concert> concerts = List.of(concert);
 
-        when(concertRepository.findByAttendees_Id(1L))
+        when(concertRepository.findByAttendeesContaining(1L))
                 .thenReturn(concerts);
 
         var result =

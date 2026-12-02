@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.connections.domain.model.aggregates;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.connections.domain.model.valueobjects.ConnectionRequestStatus;
 import com.staybits.gigmapapi.shared.domain.model.aggregates.AuditableAbstractAggregateRoot;
 import jakarta.persistence.*;
@@ -13,13 +12,11 @@ import lombok.Setter;
 @Table(name = "connection_requests")
 public class ConnectionRequest extends AuditableAbstractAggregateRoot<ConnectionRequest> {
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "requester_id", nullable = false)
-    private User requester;
+    @Column(name = "requester_id", nullable = false)
+    private Long requesterId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "target_id", nullable = false)
-    private User target;
+    @Column(name = "target_id", nullable = false)
+    private Long targetId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -29,10 +26,10 @@ public class ConnectionRequest extends AuditableAbstractAggregateRoot<Connection
         super();
     }
 
-    public ConnectionRequest(User requester, User target) {
+    public ConnectionRequest(Long requesterId, Long targetId) {
         this();
-        this.requester = requester;
-        this.target = target;
+        this.requesterId = requesterId;
+        this.targetId = targetId;
         this.status = ConnectionRequestStatus.PENDING;
     }
 

@@ -1,7 +1,7 @@
 package com.staybits.gigmapapi.connections.application;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.connections.domain.model.aggregates.Connection;
 import com.staybits.gigmapapi.connections.domain.model.aggregates.ConnectionRequest;
 import com.staybits.gigmapapi.connections.domain.model.commands.AcceptConnectionRequestCommand;
@@ -23,14 +23,14 @@ public class ConnectionCommandServiceImpl implements ConnectionService {
 
     private final ConnectionRequestRepository connectionRequestRepository;
     private final ConnectionRepository connectionRepository;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
 
     public ConnectionCommandServiceImpl(ConnectionRequestRepository connectionRequestRepository,
             ConnectionRepository connectionRepository,
-            UserRepository userRepository) {
+            UsersContextFacade usersContextFacade) {
         this.connectionRequestRepository = connectionRequestRepository;
         this.connectionRepository = connectionRepository;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
     }
 
     @Override
@@ -49,12 +49,12 @@ public class ConnectionCommandServiceImpl implements ConnectionService {
             throw new IllegalArgumentException("A pending request already exists between these users");
         }
 
-        User requester = userRepository.findById(command.requesterId())
+        UserReference requester = usersContextFacade.findById(command.requesterId())
                 .orElseThrow(() -> new IllegalArgumentException("Requester not found"));
-        User target = userRepository.findById(command.targetId())
+        UserReference target = usersContextFacade.findById(command.targetId())
                 .orElseThrow(() -> new IllegalArgumentException("Target not found"));
 
-        var request = new ConnectionRequest(requester, target);
+        var request = new ConnectionRequest(requester.id(), target.id());
         return connectionRequestRepository.save(request);
     }
 

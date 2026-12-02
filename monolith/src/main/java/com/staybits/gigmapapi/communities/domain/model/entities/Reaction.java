@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.communities.domain.model.entities;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.communities.domain.model.valueobjects.ReactionEmoji;
 import com.staybits.gigmapapi.shared.domain.model.entities.AuditableModel;
 import jakarta.persistence.*;
@@ -19,9 +18,8 @@ public class Reaction extends AuditableModel {
     @Column(nullable = false)
     private ReactionEmoji emoji;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
     @Column(name = "thread_id")
     private Long threadId;
@@ -31,9 +29,9 @@ public class Reaction extends AuditableModel {
 
     public Reaction() {}
 
-    public Reaction(ReactionEmoji emoji, User user, Long threadId, Long commentId) {
+    public Reaction(ReactionEmoji emoji, Long userId, Long threadId, Long commentId) {
         this.emoji = emoji;
-        this.user = user;
+        this.userId = userId;
         this.threadId = threadId;
         this.commentId = commentId;
     }

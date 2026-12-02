@@ -1,5 +1,6 @@
 package com.staybits.gigmapapi.communities.interfaces.rest.transform;
 
+import java.util.List;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.interfaces.rest.resources.ForumResource;
 
@@ -12,7 +13,7 @@ public class ForumResourceFromEntityAssembler {
             entity.getImageUrl(),
             entity.getGenre(),
             entity.getPosts().stream().map(p -> p.getId()).toList(),
-            entity.getMembers().stream().map(m -> m.getId()).toList()
+            List.copyOf(entity.getMembers())
         );
     }
 }

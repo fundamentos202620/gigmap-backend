@@ -1,7 +1,8 @@
 package com.staybits.gigmapapi.relatedevents.application.internal.queryservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
@@ -43,12 +44,7 @@ class RelatedEventQueryServiceImplTest {
     Platform platform = new Platform("YouTube", "img");
 
 
-    User user = new User(
-            "artist@test.com",
-            "artist1",
-            "Roberto",
-            Role.ARTIST
-    );
+    UserReference user = UserReferences.artist(1L);
 
     Concert concert = new Concert(
             "Concierto Test",
@@ -57,7 +53,7 @@ class RelatedEventQueryServiceImplTest {
             "img",
             venue,
             ConcertStatus.PUBLICADO,
-            user,
+            user.id(),
             Genre.ROCK,
             platform
     );
@@ -69,7 +65,7 @@ class RelatedEventQueryServiceImplTest {
             EventType.AFTERPARTY,
             venue,
             ConcertStatus.PUBLICADO,
-            user
+            user.id()
     );
 
     @Test

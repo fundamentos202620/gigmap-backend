@@ -1,9 +1,13 @@
 package com.staybits.gigmapapi.communities.domain.model.aggregates;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+import jakarta.persistence.Column;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.communities.domain.model.commands.CreateCommunityCommand;
 import com.staybits.gigmapapi.shared.domain.model.aggregates.AuditableAbstractAggregateRoot;
 
@@ -31,13 +35,14 @@ public class Community extends AuditableAbstractAggregateRoot<Community> {
     @OneToMany(mappedBy = "community", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Post> posts;
 
-    @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(name = "community_members", joinColumns = @JoinColumn(name = "community_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
-    private List<User> members;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "community_members", joinColumns = @JoinColumn(name = "community_id"))
+    @Column(name = "user_id", nullable = false)
+    private Set<Long> members;
 
     public Community() {
         this.posts = new ArrayList<>();
-        this.members = new ArrayList<>();
+        this.members = new LinkedHashSet<>();
     }
 
     public Community(CreateCommunityCommand command) {

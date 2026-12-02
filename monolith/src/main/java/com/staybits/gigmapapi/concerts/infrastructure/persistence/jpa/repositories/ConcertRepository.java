@@ -15,7 +15,7 @@ public interface ConcertRepository extends JpaRepository<Concert, Long> {
 
     List<Concert> findByUserId(Long userId);
 
-    List<Concert> findByAttendees_Id(Long userId);
+    List<Concert> findByAttendeesContaining(Long userId);
 
     List<Concert> findByDatehourBetween(LocalDateTime start, LocalDateTime end);
 

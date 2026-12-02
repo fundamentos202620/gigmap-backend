@@ -1,7 +1,8 @@
 package com.staybits.gigmapapi.communities.application.internal.queryservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Post;
 import com.staybits.gigmapapi.communities.domain.model.commands.CreateCommunityCommand;
@@ -48,12 +49,7 @@ class PostQueryServiceImplTest {
 
     Community community = new Community(communityCommand);
 
-    User user = new User(
-            "correo@test.com",
-            "usuario1",
-            "Roberto",
-            Role.FAN
-    );
+    UserReference user = UserReferences.fan(1L);
 
     CreatePostCommand createPostCommand =
             new CreatePostCommand(
@@ -63,7 +59,7 @@ class PostQueryServiceImplTest {
                     1L
             );
 
-    Post post = new Post(createPostCommand, community, user);
+    Post post = new Post(createPostCommand, community, user.id(), user.username());
 
 
     @Test
@@ -129,7 +125,7 @@ class PostQueryServiceImplTest {
         GetAllLikedPostsByUserIdQuery query =
                 new GetAllLikedPostsByUserIdQuery(1L);
 
-        when(postRepository.findByLikedBy_Id(1L))
+        when(postRepository.findByLikedByContaining(1L))
                 .thenReturn(likedPosts);
 
         List<Post> result =
