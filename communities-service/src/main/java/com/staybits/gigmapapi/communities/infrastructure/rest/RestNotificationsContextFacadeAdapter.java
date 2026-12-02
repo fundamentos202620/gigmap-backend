@@ -1,0 +1,56 @@
+package com.staybits.gigmapapi.communities.infrastructure.rest;
+
+import com.staybits.gigmapapi.shared.infrastructure.rest.ServiceUnavailableException;
+import com.staybits.gigmapapi.communities.application.internal.outboundservices.acl.NotificationsContextFacade;
+import com.staybits.gigmapapi.shared.infrastructure.rest.ServiceRestClientFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * Anti-corruption adapter that fulfils the notifications facade by calling the
+ * notifications microservice over REST.
+ */
+@Component
+public class RestNotificationsContextFacadeAdapter implements NotificationsContextFacade {
+
+    private final RestClient restClient;
+
+    public RestNotificationsContextFacadeAdapter(
+            @Value("${NOTIFICATIONS_SERVICE_URL:http://localhost:8083}") String baseUrl) {
+        this.restClient = ServiceRestClientFactory.create(baseUrl);
+    }
+
+    @Override
+    public void notifyAllUsersOfNewPost(Long postId, String postContent, String communityName, String username, Long userId) {
+        post("/api/v1/internal/notifications/new-post",
+                new NewPostPayload(postId, postContent, communityName, username, userId));
+    }
+
+    @Override
+    public void notifyUserOfPostLike(Long authorId, String likerUsername, Long postId) {
+        post("/api/v1/internal/notifications/post-like",
+                new PostLikePayload(authorId, likerUsername, postId));
+    }
+
+    private void post(String path, Object payload) {
+        try {
+            restClient.post()
+                    .uri(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new ServiceUnavailableException("Notifications service is unavailable", e);
+        }
+    }
+
+    private record NewPostPayload(Long postId, String postContent, String communityName, String username, Long userId) {
+    }
+
+    private record PostLikePayload(Long authorId, String likerUsername, Long postId) {
+    }
+}

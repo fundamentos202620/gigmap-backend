@@ -16,6 +16,10 @@ spring:
             uri: ${CONCERTS_SERVICE_URL:http://localhost:8085}
             predicates:
               - Path=/api/v1/concerts,/api/v1/concerts/**
+          - id: communities-service
+            uri: ${COMMUNITIES_SERVICE_URL:http://localhost:8086}
+            predicates:
+              - Path=/api/v1/communities,/api/v1/communities/**,/api/v1/forums,/api/v1/forums/**,/api/v1/posts,/api/v1/posts/**
           - id: analytics-service
             uri: ${ANALYTICS_SERVICE_URL:http://localhost:8082}
             predicates:
