@@ -24,6 +24,7 @@
         <module>iam-service</module>
         <module>concerts-service</module>
         <module>communities-service</module>
+        <module>connections-service</module>
         <module>analytics-service</module>
         <module>notifications-service</module>
         <module>gateway</module>
