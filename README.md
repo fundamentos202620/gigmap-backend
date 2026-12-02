@@ -2,7 +2,8 @@
 
 Backend de GigMap como monorepo Maven multi-módulo. El monolito original se
 está dividiendo por etapas: el Sprint 1 extrajo `analytics` y `notifications` y
-añadió un gateway para clientes externos; el Sprint 2 extrae `iam`.
+añadió un gateway para clientes externos; el Sprint 2 extrae `iam` y
+`concerts`.
 
 ## Módulos
 
@@ -11,6 +12,7 @@ añadió un gateway para clientes externos; el Sprint 2 extrae `iam`.
 | `common` | Kernel compartido, seguridad JWT y configuración transversal | librería |
 | `monolith` | Contextos aún no extraídos | 8081 |
 | `iam-service` | Registro, inicio de sesión, usuarios y artistas | 8084 |
+| `concerts-service` | Conciertos, asistentes y recordatorios | 8085 |
 | `analytics-service` | Captura y consulta de eventos de analítica | 8082 |
 | `notifications-service` | Tokens de dispositivo y notificaciones push | 8083 |
 | `gateway` | Spring Cloud Gateway MVC, entrada de clientes externos | 8080 |
@@ -18,6 +20,7 @@ añadió un gateway para clientes externos; el Sprint 2 extrae `iam`.
 El gateway enruta:
 
 - `/api/v1/auth/**`, `/api/v1/users/**` y `/api/v1/artists/**` → `iam-service`
+- `/api/v1/concerts/**` → `concerts-service`
 - `/api/v1/analytics/**` → `analytics-service`
 - `/api/v1/notifications/**`, `/api/v1/device_tokens/**` y
   `/api/v1/device-tokens/**` → `notifications-service`
@@ -61,13 +64,14 @@ pasan por el gateway.
    ```
 
 La primera inicialización crea una base por servicio en el contenedor
-PostgreSQL: `gigmap_monolith`, `gigmap_iam`, `gigmap_analytics` y
+PostgreSQL: `gigmap_monolith`, `gigmap_iam`, `gigmap_concerts`,
+`gigmap_analytics` y
 `gigmap_notifications`.
 Los datos locales arrancan vacíos y JPA crea el esquema con
 `ddl-auto=update`.
 
-Un volumen creado antes de extraer `iam` no contiene `gigmap_iam` y conserva las
-claves foráneas hacia `users`. Usa un volumen nuevo
+Un volumen creado antes de extraer `iam` o `concerts` no contiene sus bases y
+conserva claves foráneas hacia `users` y `concerts`. Usa un volumen nuevo
 (`docker compose -p <nombre> up -d --build`) o recréalo con
 `docker compose down -v`, que borra los datos locales.
 
@@ -77,8 +81,8 @@ claves foráneas hacia `users`. Usa un volumen nuevo
 mvn clean verify
 ```
 
-El build compila los seis módulos y ejecuta las pruebas del monolito, de
-`iam-service` (incluidos sus escenarios Cucumber) y del servicio de
+El build compila los siete módulos y ejecuta las pruebas del monolito, de
+`iam-service` y `concerts-service` (incluidos sus escenarios Cucumber) y del servicio de
 notificaciones con H2 en memoria. El pipeline de GitHub Actions
 (`.github/workflows/ci.yml`) ejecuta el mismo comando.
 
@@ -93,8 +97,9 @@ Nada de credenciales en `application.properties`. Cada servicio lee:
 | `JWT_SECRET`, `JWT_EXPIRATION` | Firma y vigencia del JWT |
 | `SERVER_PORT` | Puerto HTTP del servicio |
 | `ANALYTICS_SERVICE_URL` | URL interna de analytics (iam) |
-| `IAM_SERVICE_URL` | URL interna de iam (monolito) |
-| `NOTIFICATIONS_SERVICE_URL` | URL interna de notifications (monolito) |
+| `IAM_SERVICE_URL` | URL interna de iam (monolito y concerts) |
+| `CONCERTS_SERVICE_URL` | URL interna de concerts (monolito) |
+| `NOTIFICATIONS_SERVICE_URL` | URL interna de notifications (monolito y concerts) |
 | `FIREBASE_CREDENTIALS_PATH` | Ruta del JSON de Firebase (notifications) |
 
 ## Estructura
@@ -103,6 +108,7 @@ Nada de credenciales en `application.properties`. Cada servicio lee:
 common/                 kernel compartido y seguridad
 monolith/               contextos pendientes de extracción
 iam-service/            servicio de identidad y usuarios
+concerts-service/       servicio de conciertos
 analytics-service/      servicio de analítica
 notifications-service/  servicio de notificaciones
 gateway/                gateway MVC
@@ -112,5 +118,6 @@ secrets/                cuenta de servicio de Firebase (no versionada)
 ```
 
 Las decisiones de arquitectura están documentadas en
-[`docs/adr/0001-sprint-1-microservices-extraction.md`](docs/adr/0001-sprint-1-microservices-extraction.md)
-y [`docs/adr/0002-iam-service-extraction.md`](docs/adr/0002-iam-service-extraction.md).
+[`docs/adr/0001-sprint-1-microservices-extraction.md`](docs/adr/0001-sprint-1-microservices-extraction.md),
+[`docs/adr/0002-iam-service-extraction.md`](docs/adr/0002-iam-service-extraction.md)
+y [`docs/adr/0003-concerts-service-extraction.md`](docs/adr/0003-concerts-service-extraction.md).
