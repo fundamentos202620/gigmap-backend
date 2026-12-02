@@ -9,4 +9,4 @@ public record ReportResource(
         @Schema(example = "1") Long commentId,
         @Schema(example = "2") Long reporterId,
         @Schema(example = "PENDING") String status,
-        @Schema(example = "2026-12-02T10:00:00") String createdAt) {}
+        @Schema(example = "Wed Dec 02 10:00:00 GMT 2026") String createdAt) {}

@@ -111,7 +111,7 @@ public class ForumsController {
                             {"thread": {"id": 1, "communityId": 1, "userId": 2, "title": "Best concert", "content": "Which one?",
                               "image": "", "likes": [], "commentCount": 0},
                              "comments": [{"id": 1, "threadId": 1, "userId": 2, "userName": "john_doe", "content": "Lima 2025",
-                              "createdAt": "2026-12-02T10:00:00"}],
+                              "createdAt": "Wed Dec 02 10:00:00 GMT 2026"}],
                              "reactions": [{"id": 1, "emoji": "LIKE", "userId": 2, "threadId": 1, "commentId": null}]}"""))),
             @ApiResponse(responseCode = "404", description = "Thread not found")
     })
