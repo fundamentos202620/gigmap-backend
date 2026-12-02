@@ -87,6 +87,7 @@ public class AuthController {
     @Operation(summary = "Login", description = "Authenticate user with email/username and password")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Login successful"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data"),
         @ApiResponse(responseCode = "401", description = "Invalid credentials")
     })
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {

@@ -13,13 +13,13 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class OpenApiConfiguration {
-    @Value("GigMap-API-V1")
+    @Value("${spring.application.name:GigMap API}")
     String applicationName;
 
-    @Value("@project.description@")
+    @Value("${documentation.application.description:GigMap API}")
     String applicationDescription;
 
-    @Value("@project.version@")
+    @Value("${documentation.application.version:v1}")
     String applicationVersion;
 
     @Bean

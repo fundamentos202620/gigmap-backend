@@ -1,5 +1,6 @@
 package com.staybits.gigmapapi.iam.interfaces.rest;
 
+import io.swagger.v3.oas.annotations.media.Content;
 import com.staybits.gigmapapi.iam.application.internal.queryservices.ArtistStatsQueryService;
 import com.staybits.gigmapapi.iam.interfaces.rest.resources.ArtistStatsResource;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,9 +28,9 @@ public class ArtistsController {
     @Operation(summary = "Get artist stats", description = "Returns weekly visibility metrics for an artist over the last 4 weeks")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Stats retrieved successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid artist ID"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized"),
-        @ApiResponse(responseCode = "403", description = "Forbidden - only the artist can view their own stats")
+        @ApiResponse(responseCode = "400", description = "Artist not found", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Missing or invalid token, or the stats belong to another artist"),
+        @ApiResponse(responseCode = "503", description = "Analytics service unavailable")
     })
     public ResponseEntity<ArtistStatsResource> getArtistStats(
             @Parameter(description = "Artist id", example = "2") @PathVariable Long artistId,
