@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
- * Internal endpoints used by the monolith to trigger notifications.
+ * Internal endpoints used by other services to trigger notifications.
  * They are not part of the public API exposed through the gateway.
  */
 @RestController

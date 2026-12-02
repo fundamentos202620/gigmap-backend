@@ -25,7 +25,7 @@
    general. El gateway solo publica rutas declaradas; el resto responde 404.
 4. **Compatibilidad con la app.** Se agrega el listado general. El id de la ruta
    prevalece en la actualización y el del cuerpo es opcional.
-5. **Reglas.** La fecha se valida al crear y actualizar. Participar en un evento
+5. **Reglas.** La fecha se valida al crear y al cambiarla. Participar en un evento
    inexistente responde 404; un usuario inexistente, 400.
 6. **Analytics** separa comandos y consultas, sin cambiar su contrato.
 7. **Pruebas.** Cada microservicio tiene pruebas unitarias y escenarios Cucumber;
