@@ -31,9 +31,10 @@ public class DeviceTokensController {
     @PostMapping
     @Operation(
         summary = "Create a new Device Token",
-        description = "Create a new Device Token",
+        description = "Register the device token that receives the push notifications of a user",
         responses = {
-            @ApiResponse(responseCode = "201", description = "Device Token created successfully")
+            @ApiResponse(responseCode = "201", description = "Device Token created successfully"),
+            @ApiResponse(responseCode = "400", description = "Missing data or token already registered")
         }
     )
     public ResponseEntity<DeviceTokenResource> createDeviceToken(@RequestBody CreateDeviceTokenResource resource) {
