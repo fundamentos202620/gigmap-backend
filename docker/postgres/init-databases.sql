@@ -3,5 +3,6 @@ CREATE DATABASE gigmap_monolith;
 CREATE DATABASE gigmap_iam;
 CREATE DATABASE gigmap_concerts;
 CREATE DATABASE gigmap_communities;
+CREATE DATABASE gigmap_connections;
 CREATE DATABASE gigmap_analytics;
 CREATE DATABASE gigmap_notifications;
