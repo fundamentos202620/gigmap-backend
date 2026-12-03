@@ -11,6 +11,6 @@ RUN mvn -q -N install -f pom.xml \
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=build /workspace/relatedevents-service/target/relatedevents-service-0.0.1-SNAPSHOT.jar /app/relatedevents-service.jar
+COPY --from=build /workspace/relatedevents-service/target/relatedevents-service-1.0.0.jar /app/relatedevents-service.jar
 EXPOSE 8088
 ENTRYPOINT [ "java", "-jar", "/app/relatedevents-service.jar" ]

@@ -11,6 +11,6 @@ RUN mvn -q -N install -f pom.xml \
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=build /workspace/analytics-service/target/analytics-service-0.0.1-SNAPSHOT.jar /app/analytics-service.jar
+COPY --from=build /workspace/analytics-service/target/analytics-service-1.0.0.jar /app/analytics-service.jar
 EXPOSE 8082
 ENTRYPOINT [ "java", "-jar", "/app/analytics-service.jar" ]

@@ -11,6 +11,6 @@ RUN mvn -q -N install -f pom.xml \
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=build /workspace/connections-service/target/connections-service-0.0.1-SNAPSHOT.jar /app/connections-service.jar
+COPY --from=build /workspace/connections-service/target/connections-service-1.0.0.jar /app/connections-service.jar
 EXPOSE 8087
 ENTRYPOINT [ "java", "-jar", "/app/connections-service.jar" ]

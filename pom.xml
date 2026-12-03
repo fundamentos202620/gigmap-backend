@@ -13,7 +13,7 @@
 
     <groupId>com.staybits</groupId>
     <artifactId>gigmap-parent</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>GigMap Parent</name>
     <description>Aggregator for the GigMap microservices</description>
