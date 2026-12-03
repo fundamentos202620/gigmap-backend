@@ -20,6 +20,7 @@ import com.staybits.gigmapapi.iam.interfaces.rest.transform.UserDetailsResourceF
 import com.staybits.gigmapapi.iam.interfaces.rest.transform.UserResourceFromEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,8 +65,7 @@ public class UsersController {
         description = "Get all users, the users with the given ids, or users belonging to a specific community if communityId is provided."
     )
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Users retrieved successfully."),
-        @ApiResponse(responseCode = "401", description = "Unauthorized.")
+        @ApiResponse(responseCode = "200", description = "Users retrieved successfully.")
     })
     public ResponseEntity<List<UserResource>> getUsers(@Parameter(description = "Community id", example = "1") @RequestParam(required = false) Long communityId,
                                                        @Parameter(description = "User ids", example = "1,2") @RequestParam(required = false) List<Long> ids) {
@@ -97,8 +97,7 @@ public class UsersController {
     @Operation(summary = "Get user by id", description = "Get the user with the given id.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User retrieved successfully."),
-            @ApiResponse(responseCode = "404", description = "User not found."),
-            @ApiResponse(responseCode = "401", description = "Unauthorized.")})
+            @ApiResponse(responseCode = "404", description = "User not found.")})
     public ResponseEntity<UserResource> getUserById(@Parameter(description = "User id", example = "1") @PathVariable Long userId) {
         var getUserByIdQuery = new GetUserByIdQuery(userId);
         var user = userQueryService.handle(getUserByIdQuery);
@@ -113,8 +112,7 @@ public class UsersController {
     @Operation(summary = "Get user details by id", description = "Get the user details with the given id.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User details retrieved successfully."),
-            @ApiResponse(responseCode = "404", description = "User not found."),
-            @ApiResponse(responseCode = "401", description = "Unauthorized.")})
+            @ApiResponse(responseCode = "404", description = "User not found.")})
     public ResponseEntity<UserDetailsResource> getUserDetailsById(@Parameter(description = "User id", example = "1") @PathVariable Long userId) {
         var getUserDetailsByIdQuery = new GetUserDetailsByIdQuery(userId);
         var user = userQueryService.handle(getUserDetailsByIdQuery);
@@ -129,7 +127,7 @@ public class UsersController {
     @Operation(summary = "Update user", description = "Update user")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User updated"),
-            @ApiResponse(responseCode = "404", description = "User not found")
+            @ApiResponse(responseCode = "400", description = "Invalid input data or user not found")
     })
     public ResponseEntity<UserResource> updateUser(@RequestBody UpdateUserResource resource, @Parameter(description = "User id", example = "1") @PathVariable Long userId) {
         var updateUserCommand = UpdateUserCommandFromResourceAssembler.toCommandFromResource(resource, userId);
@@ -144,7 +142,7 @@ public class UsersController {
     @Operation(summary = "Follow artist", description = "A user (fan) follows an artist")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Artist followed successfully"),
-            @ApiResponse(responseCode = "400", description = "Fan or artist not found")
+            @ApiResponse(responseCode = "400", description = "Fan or artist not found", content = @Content)
     })
     public ResponseEntity<Void> followArtist(@Parameter(description = "User id", example = "1") @PathVariable Long userId, @Parameter(description = "Artist id", example = "2") @PathVariable Long artistId) {
         try {
@@ -160,7 +158,7 @@ public class UsersController {
     @Operation(summary = "Unfollow artist", description = "A user unfollows an artist")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Artist unfollowed successfully"),
-            @ApiResponse(responseCode = "400", description = "Fan or artist not found")
+            @ApiResponse(responseCode = "400", description = "Fan or artist not found", content = @Content)
     })
     public ResponseEntity<Void> unfollowArtist(@Parameter(description = "User id", example = "1") @PathVariable Long userId, @Parameter(description = "Artist id", example = "2") @PathVariable Long artistId) {
         try {
@@ -175,8 +173,7 @@ public class UsersController {
     @GetMapping("/{userId}/following/{artistId}")
     @Operation(summary = "Check if user is following artist", description = "Returns whether the user is following the artist")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Returns true or false"),
-            @ApiResponse(responseCode = "404", description = "User or artist not found")
+            @ApiResponse(responseCode = "200", description = "True if the user follows the artist; false otherwise or if either does not exist")
     })
     public ResponseEntity<Boolean> isFollowingArtist(@Parameter(description = "User id", example = "1") @PathVariable Long userId, @Parameter(description = "Artist id", example = "2") @PathVariable Long artistId) {
         var query = new IsUserFollowingArtistQuery(userId, artistId);
@@ -187,8 +184,7 @@ public class UsersController {
     @GetMapping("/{userId}/following")
     @Operation(summary = "Get followed artists", description = "Returns all artists followed by the user")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Followed artists retrieved successfully"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized")
+            @ApiResponse(responseCode = "200", description = "Followed artists retrieved successfully")
     })
     public ResponseEntity<List<UserResource>> getFollowedArtists(@Parameter(description = "User id", example = "1") @PathVariable Long userId) {
         var query = new GetFollowedArtistsByUserIdQuery(userId);

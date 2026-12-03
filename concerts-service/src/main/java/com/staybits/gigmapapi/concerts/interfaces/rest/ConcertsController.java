@@ -23,6 +23,7 @@ import com.staybits.gigmapapi.concerts.interfaces.rest.transform.RemoveAttendeeC
 import com.staybits.gigmapapi.concerts.interfaces.rest.transform.UpdateConcertCommandFromResourceAssembler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -54,7 +55,8 @@ public class ConcertsController {
     @Operation(summary = "Create a new concert", description = "Creates a new concert with the provided details.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Concert created successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid input data")
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "503", description = "IAM service unavailable")
     })
     public ResponseEntity<ConcertResource> createConcert(@RequestBody CreateConcertResource resource) {
         var command = CreateConcertCommandFromResourceAssembler.toCommandFromResource(resource);
@@ -106,6 +108,7 @@ public class ConcertsController {
     @Operation(summary = "Update concert", description = "Update an existing concert")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Concert updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
             @ApiResponse(responseCode = "404", description = "Concert not found")
     })
     public ResponseEntity<ConcertResource> updateConcert(@Parameter(description = "Concert id", example = "1") @PathVariable Long concertId,
@@ -142,6 +145,7 @@ public class ConcertsController {
     @Operation(summary = "Get concerts by genre", description = "Retrieve concerts filtered by genre")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Concerts found"),
+            @ApiResponse(responseCode = "400", description = "Unknown genre", content = @Content),
             @ApiResponse(responseCode = "404", description = "No concerts found")
     })
     public ResponseEntity<List<ConcertResource>> getConcertsByGenre(@Parameter(description = "Genre", example = "ROCK") @PathVariable String genre) {
@@ -181,8 +185,8 @@ public class ConcertsController {
     @Operation(summary = "Add attendee to concert", description = "Confirms a user's attendance to a concert")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Attendee added successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid input data"),
-            @ApiResponse(responseCode = "404", description = "Concert or user not found")
+            @ApiResponse(responseCode = "400", description = "Invalid input data, or concert or user not found"),
+            @ApiResponse(responseCode = "503", description = "IAM service unavailable")
     })
     public ResponseEntity<ConcertResource> addAttendee(@RequestBody AttendeeResource resource) {
         var command = AddAttendeeCommandFromResourceAssembler.toCommandFromResource(resource);
@@ -200,8 +204,7 @@ public class ConcertsController {
     @Operation(summary = "Remove attendee from concert", description = "Removes a user's attendance from a concert")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Attendee removed successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid input data"),
-            @ApiResponse(responseCode = "404", description = "Concert or user not found")
+            @ApiResponse(responseCode = "400", description = "Invalid input data or concert not found")
     })
     public ResponseEntity<ConcertResource> removeAttendee(@RequestBody AttendeeResource resource) {
         var command = RemoveAttendeeCommandFromResourceAssembler.toCommandFromResource(resource);
@@ -219,7 +222,7 @@ public class ConcertsController {
     @Operation(summary = "Get concert attendees", description = "Retrieve all attendees of a concert")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Attendees found"),
-            @ApiResponse(responseCode = "404", description = "Concert not found")
+            @ApiResponse(responseCode = "400", description = "Concert not found")
     })
     public ResponseEntity<List<UserReference>> getAttendees(@Parameter(description = "Concert id", example = "1") @PathVariable Long id) {
         var attendeeIds = concertQueryService.getAttendeesByConcertId(id);
