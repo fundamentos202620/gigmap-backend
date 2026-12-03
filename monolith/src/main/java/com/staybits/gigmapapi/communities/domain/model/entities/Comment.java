@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.communities.domain.model.entities;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Thread;
 import com.staybits.gigmapapi.shared.domain.model.entities.AuditableModel;
 import jakarta.persistence.*;
@@ -15,9 +14,8 @@ public class Comment extends AuditableModel {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
     @ManyToOne
     @JoinColumn(name = "thread_id", nullable = false)
@@ -25,9 +23,9 @@ public class Comment extends AuditableModel {
 
     public Comment() {}
 
-    public Comment(String content, User user, Thread thread) {
+    public Comment(String content, Long userId, Thread thread) {
         this.content = content;
-        this.user = user;
+        this.userId = userId;
         this.thread = thread;
     }
 }

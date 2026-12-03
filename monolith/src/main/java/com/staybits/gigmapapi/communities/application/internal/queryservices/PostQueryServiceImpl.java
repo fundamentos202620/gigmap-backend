@@ -45,6 +45,6 @@ public class PostQueryServiceImpl implements PostQueryService {
 
     @Override
     public List<Post> handle(GetAllLikedPostsByUserIdQuery query) {
-        return this.postRepository.findByLikedBy_Id(query.userId());
+        return this.postRepository.findByLikedByContaining(query.userId());
     }
 }

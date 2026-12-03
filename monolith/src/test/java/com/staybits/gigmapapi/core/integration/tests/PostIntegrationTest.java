@@ -1,8 +1,9 @@
 package com.staybits.gigmapapi.core.integration.tests;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Post;
 import com.staybits.gigmapapi.communities.domain.model.commands.CreateCommunityCommand;
@@ -41,8 +42,8 @@ class PostIntegrationTest {
     @Autowired
     private CommunityRepository communityRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @MockitoBean
+    private UsersContextFacade usersContextFacade;
 
     @SuppressWarnings("removal")
     @MockBean
@@ -53,9 +54,9 @@ class PostIntegrationTest {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
         Community community = communityRepository.save(new Community(new CreateCommunityCommand("Comm-" + uniqueSuffix, "Img", "Desc", "ROCK")));
-        User user = userRepository.save(new User("user-" + uniqueSuffix + "@example.com", "user-" + uniqueSuffix, "Name", Role.FAN));
+        UserReference user = UserReferences.register(usersContextFacade, "FAN");
 
-        CreatePostResource resource = new CreatePostResource("Content", "http://image.url", community.getId(), user.getId());
+        CreatePostResource resource = new CreatePostResource("Content", "http://image.url", community.getId(), user.id());
 
         // Act
         ResponseEntity<PostResource> response = postsController.createPost(resource);
@@ -76,8 +77,8 @@ class PostIntegrationTest {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
         Community community = communityRepository.save(new Community(new CreateCommunityCommand("Comm-" + uniqueSuffix, "Img", "Desc", "ROCK")));
-        User user = userRepository.save(new User("user-" + uniqueSuffix + "@example.com", "user-" + uniqueSuffix, "Name", Role.FAN));
-        postRepository.save(new Post(new CreatePostCommand("Post 1", "Img", community.getId(), user.getId()), community, user));
+        UserReference user = UserReferences.register(usersContextFacade, "FAN");
+        postRepository.save(new Post(new CreatePostCommand("Post 1", "Img", community.getId(), user.id()), community, user.id(), user.username()));
 
         // Act
         ResponseEntity<List<PostResource>> response = postsController.getAllPosts(null);
@@ -93,8 +94,8 @@ class PostIntegrationTest {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
         Community community = communityRepository.save(new Community(new CreateCommunityCommand("Comm-" + uniqueSuffix, "Img", "Desc", "ROCK")));
-        User user = userRepository.save(new User("user-" + uniqueSuffix + "@example.com", "user-" + uniqueSuffix, "Name", Role.FAN));
-        Post post = postRepository.save(new Post(new CreatePostCommand("Old Content", "Old Img", community.getId(), user.getId()), community, user));
+        UserReference user = UserReferences.register(usersContextFacade, "FAN");
+        Post post = postRepository.save(new Post(new CreatePostCommand("Old Content", "Old Img", community.getId(), user.id()), community, user.id(), user.username()));
 
         UpdatePostResource updateResource = new UpdatePostResource("New Content", "New Img");
 
@@ -117,18 +118,18 @@ class PostIntegrationTest {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
         Community community = communityRepository.save(new Community(new CreateCommunityCommand("Comm-" + uniqueSuffix, "Img", "Desc", "ROCK")));
-        User author = userRepository.save(new User("author-" + uniqueSuffix + "@example.com", "author-" + uniqueSuffix, "Author", Role.FAN));
-        User liker = userRepository.save(new User("liker-" + uniqueSuffix + "@example.com", "liker-" + uniqueSuffix, "Liker", Role.FAN));
-        Post post = postRepository.save(new Post(new CreatePostCommand("Content", "Img", community.getId(), author.getId()), community, author));
+        UserReference author = UserReferences.register(usersContextFacade, "FAN");
+        UserReference liker = UserReferences.register(usersContextFacade, "FAN");
+        Post post = postRepository.save(new Post(new CreatePostCommand("Content", "Img", community.getId(), author.id()), community, author.id(), author.username()));
 
         // Act
-        ResponseEntity<Void> response = postsController.likePost(post.getId(), liker.getId());
+        ResponseEntity<Void> response = postsController.likePost(post.getId(), liker.id());
 
         // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
 
         // Verify in DB
         Post postWithLikes = postRepository.findById(post.getId()).get();
-        assertTrue(postWithLikes.getLikedBy().stream().anyMatch(u -> u.getId().equals(liker.getId())));
+        assertTrue(postWithLikes.getLikedBy().contains(liker.id()));
     }
 }

@@ -1,6 +1,6 @@
 package com.staybits.gigmapapi.connections.interfaces.rest;
 
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.connections.domain.model.commands.AcceptConnectionRequestCommand;
 import com.staybits.gigmapapi.connections.domain.model.commands.RejectConnectionRequestCommand;
 import com.staybits.gigmapapi.connections.domain.services.ConnectionService;
@@ -30,14 +30,14 @@ public class ConnectionsController {
 
     private final ConnectionService connectionCommandService;
     private final ConnectionService connectionQueryService;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
 
     public ConnectionsController(@Qualifier("connectionCommandServiceImpl") ConnectionService connectionCommandService,
             @Qualifier("connectionQueryServiceImpl") ConnectionService connectionQueryService,
-            UserRepository userRepository) {
+            UsersContextFacade usersContextFacade) {
         this.connectionCommandService = connectionCommandService;
         this.connectionQueryService = connectionQueryService;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
     }
 
     @PostMapping("/requests")
@@ -102,9 +102,8 @@ public class ConnectionsController {
     public ResponseEntity<ConnectionResource> acceptRequest(@PathVariable Long requestId,
             @RequestParam Long userId) {
         var request = connectionCommandService.acceptRequest(new AcceptConnectionRequestCommand(requestId));
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        var resource = ConnectionResourceFromEntityAssembler.toResourceFromEntity(request, user);
+        var resource = ConnectionResourceFromEntityAssembler.toResourceFromEntity(request, userId,
+                usersContextFacade.findByIds(List.of(request.getOtherUserId(userId))));
         return ResponseEntity.ok(resource);
     }
 
@@ -132,9 +131,8 @@ public class ConnectionsController {
             return ResponseEntity.notFound().build();
         }
 
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        var resources = ConnectionResourceFromEntityAssembler.toResourcesFromEntities(connections, user);
+        var resources = ConnectionResourceFromEntityAssembler.toResourcesFromEntities(connections, userId,
+                usersContextFacade.findByIds(connections.stream().map(c -> c.getOtherUserId(userId)).toList()));
         return ResponseEntity.ok(resources);
     }
 

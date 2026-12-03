@@ -5,8 +5,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Post;
 import com.staybits.gigmapapi.communities.domain.model.commands.CreatePostCommand;
 import com.staybits.gigmapapi.communities.domain.model.commands.DeletePostCommand;
@@ -21,13 +21,13 @@ import com.staybits.gigmapapi.communities.infrastructure.persistence.jpa.reposit
 public class PostCommandServiceImpl implements PostCommandService {
     private final CommunityRepository communityRepository;
     private final PostRepository postRepository;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
 
     public PostCommandServiceImpl(CommunityRepository communityRepository, PostRepository postRepository,
-            UserRepository userRepository) {
+            UsersContextFacade usersContextFacade) {
         this.communityRepository = communityRepository;
         this.postRepository = postRepository;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
     }
 
     @Override
@@ -36,11 +36,11 @@ public class PostCommandServiceImpl implements PostCommandService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Community with id " + command.communityId() + " does not exist"));
 
-        var user = userRepository.findById(command.userId())
+        var user = usersContextFacade.findById(command.userId())
                 .orElseThrow(
                         () -> new IllegalArgumentException("User with id " + command.userId() + " does not exist"));
 
-        var post = new Post(command, community, user);
+        var post = new Post(command, community, user.id(), user.username());
 
         try {
             return postRepository.save(post);
@@ -51,31 +51,27 @@ public class PostCommandServiceImpl implements PostCommandService {
 
     @Override
     public void handle(LikePostCommand command) {
-        User user = userRepository.findById(command.userId())
+        UserReference user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Post post = postRepository.findById(command.postId())
                 .orElseThrow(() -> new RuntimeException("Post not found"));
 
-        boolean alreadyLiked = post.getLikedBy()
-                .stream()
-                .anyMatch(u -> u.getId().equals(user.getId()));
+        boolean alreadyLiked = post.getLikedBy().contains(user.id());
 
         if (alreadyLiked) {
             throw new IllegalArgumentException("User has already liked this post");
         }
 
-        post.getLikedBy().add(user);
-        user.getLikes().add(post);
+        post.getLikedBy().add(user.id());
 
         // Notify author if they are not the one liking the post
-        if (!post.getUser().getId().equals(user.getId())) {
-            post.registerLikedEvent(user.getUsername());
+        if (!post.getUserId().equals(user.id())) {
+            post.registerLikedEvent(user.username());
         }
 
         try {
             postRepository.saveAndFlush(post);
-            userRepository.save(user);
         } catch (Exception e) {
             throw new IllegalArgumentException("Failed to like post: " + e.getMessage());
         }
@@ -83,26 +79,22 @@ public class PostCommandServiceImpl implements PostCommandService {
 
     @Override
     public void handle(UnlikePostCommand command) {
-        User user = userRepository.findById(command.userId())
+        UserReference user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Post post = postRepository.findById(command.postId())
                 .orElseThrow(() -> new RuntimeException("Post not found"));
 
-        boolean hasLiked = post.getLikedBy()
-                .stream()
-                .anyMatch(u -> u.getId().equals(user.getId()));
+        boolean hasLiked = post.getLikedBy().contains(user.id());
 
         if (!hasLiked) {
             throw new IllegalArgumentException("User has not liked this post");
         }
 
-        post.getLikedBy().remove(user);
-        user.getLikes().remove(post);
+        post.getLikedBy().remove(user.id());
 
         try {
             postRepository.saveAndFlush(post);
-            userRepository.save(user);
         } catch (Exception e) {
             throw new IllegalArgumentException("Failed to unlike post: " + e.getMessage());
         }

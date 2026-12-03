@@ -1,27 +1,29 @@
 package com.staybits.gigmapapi.connections.interfaces.rest.transform;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
+import java.util.Map;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
 import com.staybits.gigmapapi.connections.domain.model.aggregates.Connection;
 import com.staybits.gigmapapi.connections.interfaces.rest.resources.ConnectionResource;
 
 import java.util.List;
 
 public class ConnectionResourceFromEntityAssembler {
-    public static ConnectionResource toResourceFromEntity(Connection entity, User currentUser) {
+    public static ConnectionResource toResourceFromEntity(Connection entity, Long currentUserId, Map<Long, UserReference> users) {
         if (entity == null) return null;
-        User other = entity.getOtherUser(currentUser);
+        Long otherId = entity.getOtherUserId(currentUserId);
+        UserReference other = users.get(otherId);
         return new ConnectionResource(
                 entity.getId(),
-                other.getId(),
-                other.getUsername(),
-                other.getImagenUrl(),
+                otherId,
+                other != null ? other.username() : null,
+                other != null ? other.image() : null,
                 entity.getCreatedAt() != null ? entity.getCreatedAt().toString() : null
         );
     }
 
-    public static List<ConnectionResource> toResourcesFromEntities(List<Connection> entities, User currentUser) {
+    public static List<ConnectionResource> toResourcesFromEntities(List<Connection> entities, Long currentUserId, Map<Long, UserReference> users) {
         return entities.stream()
-                .map(connection -> toResourceFromEntity(connection, currentUser))
+                .map(connection -> toResourceFromEntity(connection, currentUserId, users))
                 .toList();
     }
 }

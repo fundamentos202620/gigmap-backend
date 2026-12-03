@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.concerts.application.internal.commandservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.commands.AddAttendeeCommand;
 import com.staybits.gigmapapi.concerts.domain.model.commands.CreateConcertCommand;
@@ -37,7 +37,7 @@ class ConcertCommandServiceImplTest {
         ConcertRepository concertRepository;
 
         @Mock
-        UserRepository userRepository;
+        UsersContextFacade usersContextFacade;
 
         @Mock
         VenueRepository venueRepository;
@@ -53,17 +53,9 @@ class ConcertCommandServiceImplTest {
         Venue venue = new Venue("Estadio Nacional", latitud, longitud, "Lima", 5000);
         Platform platform = new Platform("YouTube", "img");
 
-        User artist = new User(
-                        "artist@test.com",
-                        "artist1",
-                        "Roberto",
-                        Role.ARTIST);
+        UserReference artist = UserReferences.artist(1L);
 
-        User fan = new User(
-                        "fan@test.com",
-                        "fan1",
-                        "Alan",
-                        Role.FAN);
+        UserReference fan = UserReferences.fan(2L);
 
         @Test
         void Test_CreateConcert() {
@@ -79,7 +71,7 @@ class ConcertCommandServiceImplTest {
                                 Genre.ROCK,
                                 platform);
 
-                when(userRepository.findById(1L))
+                when(usersContextFacade.findById(1L))
                                 .thenReturn(Optional.of(artist));
 
                 when(venueRepository.findByName("Estadio Nacional"))
@@ -110,7 +102,7 @@ class ConcertCommandServiceImplTest {
                                 Genre.ROCK,
                                 platform);
 
-                when(userRepository.findById(1L))
+                when(usersContextFacade.findById(1L))
                                 .thenReturn(Optional.of(artist));
 
                 when(venueRepository.findByName("Estadio Nacional"))
@@ -132,7 +124,7 @@ class ConcertCommandServiceImplTest {
                                 "img",
                                 venue,
                                 ConcertStatus.PUBLICADO,
-                                artist,
+                                artist.id(),
                                 Genre.ROCK,
                                 platform);
 
@@ -169,7 +161,7 @@ class ConcertCommandServiceImplTest {
                                 "img",
                                 venue,
                                 ConcertStatus.PUBLICADO,
-                                artist,
+                                artist.id(),
                                 Genre.ROCK,
                                 platform);
 
@@ -219,7 +211,7 @@ class ConcertCommandServiceImplTest {
                 when(concertRepository.findById(1L))
                                 .thenReturn(Optional.of(concert));
 
-                when(userRepository.findById(2L))
+                when(usersContextFacade.findById(2L))
                                 .thenReturn(Optional.of(fan));
 
                 when(concertRepository.save(any(Concert.class)))
@@ -227,7 +219,7 @@ class ConcertCommandServiceImplTest {
 
                 var result = concertCommandServiceImpl.handle(command);
 
-                assertTrue(result.getAttendees().contains(fan));
+                assertTrue(result.getAttendees().contains(fan.id()));
         }
 
         @Test
@@ -235,21 +227,18 @@ class ConcertCommandServiceImplTest {
 
                 Concert concert = new Concert();
 
-                concert.getAttendees().add(fan);
+                concert.getAttendees().add(fan.id());
 
                 RemoveAttendeeCommand command = new RemoveAttendeeCommand(1L, 2L);
 
                 when(concertRepository.findById(1L))
                                 .thenReturn(Optional.of(concert));
 
-                when(userRepository.findById(2L))
-                                .thenReturn(Optional.of(fan));
-
                 when(concertRepository.save(any(Concert.class)))
                                 .thenAnswer(i -> i.getArgument(0));
 
                 var result = concertCommandServiceImpl.handle(command);
 
-                assertFalse(result.getAttendees().contains(fan));
+                assertFalse(result.getAttendees().contains(fan.id()));
         }
 }

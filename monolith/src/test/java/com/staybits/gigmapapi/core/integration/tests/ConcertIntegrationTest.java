@@ -1,8 +1,9 @@
 package com.staybits.gigmapapi.core.integration.tests;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
@@ -42,8 +43,8 @@ class ConcertIntegrationTest {
     @Autowired
     private ConcertRepository concertRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @MockitoBean
+    private UsersContextFacade usersContextFacade;
 
     @Autowired
     private VenueRepository venueRepository;
@@ -55,8 +56,7 @@ class ConcertIntegrationTest {
     void testCreateConcert() {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
-        User artist = userRepository.save(
-                new User("artist-" + uniqueSuffix + "@example.com", "artist-" + uniqueSuffix, "Artist", Role.ARTIST));
+        UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
 
         VenueResource venueResource = new VenueResource("Venue " + uniqueSuffix, "Address", new BigDecimal("10.0"),
                 new BigDecimal("20.0"), 5000);
@@ -70,7 +70,7 @@ class ConcertIntegrationTest {
                 "ROCK",
                 "PUBLICADO",
                 platformResource,
-                artist.getId());
+                artist.id());
 
         // Act
         ResponseEntity<ConcertResource> response = concertsController.createConcert(resource);
@@ -84,20 +84,19 @@ class ConcertIntegrationTest {
         Optional<Concert> concert = concertRepository.findById(response.getBody().id());
         assertTrue(concert.isPresent());
         assertEquals("Concert " + uniqueSuffix, concert.get().getTitle());
-        assertEquals(Role.ARTIST, concert.get().getUser().getRole());
+        assertEquals(artist.id(), concert.get().getUserId());
     }
 
     @Test
     void testGetAllConcerts() {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
-        User artist = userRepository.save(
-                new User("artist-" + uniqueSuffix + "@example.com", "artist-" + uniqueSuffix, "Artist", Role.ARTIST));
+        UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
         Venue venue = venueRepository.save(
                 new Venue("Venue " + uniqueSuffix, new BigDecimal("10.0"), new BigDecimal("20.0"), "Address", 5000));
         Platform platform = platformRepository.save(new Platform("Platform " + uniqueSuffix, "http://platform.img"));
         concertRepository.save(new Concert("Concert " + uniqueSuffix, LocalDateTime.now().plusDays(10), "Desc", "Img",
-                venue, ConcertStatus.PUBLICADO, artist, Genre.ROCK, platform));
+                venue, ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
 
         // Act
         ResponseEntity<List<ConcertResource>> response = concertsController.getAllConcerts();
@@ -112,14 +111,13 @@ class ConcertIntegrationTest {
     void testGetConcertById() {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
-        User artist = userRepository.save(
-                new User("artist-" + uniqueSuffix + "@example.com", "artist-" + uniqueSuffix, "Artist", Role.ARTIST));
+        UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
         Venue venue = venueRepository.save(
                 new Venue("Venue " + uniqueSuffix, new BigDecimal("10.0"), new BigDecimal("20.0"), "Address", 5000));
         Platform platform = platformRepository.save(new Platform("Platform " + uniqueSuffix, "http://platform.img"));
         Concert concert = concertRepository
                 .save(new Concert("Concert " + uniqueSuffix, LocalDateTime.now().plusDays(10), "Desc", "Img", venue,
-                        ConcertStatus.PUBLICADO, artist, Genre.ROCK, platform));
+                        ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
 
         // Act
         ResponseEntity<ConcertResource> response = concertsController.getConcertById(concert.getId());
@@ -134,13 +132,12 @@ class ConcertIntegrationTest {
     void testUpdateConcert() {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
-        User artist = userRepository.save(
-                new User("artist-" + uniqueSuffix + "@example.com", "artist-" + uniqueSuffix, "Artist", Role.ARTIST));
+        UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
         Venue venue = venueRepository.save(
                 new Venue("Venue " + uniqueSuffix, new BigDecimal("10.0"), new BigDecimal("20.0"), "Address", 5000));
         Platform platform = platformRepository.save(new Platform("Platform " + uniqueSuffix, "http://platform.img"));
         Concert concert = concertRepository.save(new Concert("Old Concert", LocalDateTime.now().plusDays(10), "Desc",
-                "Img", venue, ConcertStatus.PUBLICADO, artist, Genre.ROCK, platform));
+                "Img", venue, ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
 
         VenueResource venueResource = new VenueResource("New Venue", "New Address", new BigDecimal("11.0"),
                 new BigDecimal("21.0"), 6000);
@@ -172,8 +169,7 @@ class ConcertIntegrationTest {
     void testCreateConcert_WhenVenueAndTimeConflict_ShouldReturnBadRequest() {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
-        User artist = userRepository.save(
-                new User("artist-" + uniqueSuffix + "@example.com", "artist-" + uniqueSuffix, "Artist", Role.ARTIST));
+        UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
 
         LocalDateTime concertTime = LocalDateTime.now().plusDays(20).withNano(0);
         Venue venue = venueRepository.save(
@@ -182,7 +178,7 @@ class ConcertIntegrationTest {
         
         // Create first concert
         concertRepository.save(new Concert("First Concert", concertTime, "Desc", "Img",
-                venue, ConcertStatus.PUBLICADO, artist, Genre.ROCK, platform));
+                venue, ConcertStatus.PUBLICADO, artist.id(), Genre.ROCK, platform));
 
         VenueResource venueResource = new VenueResource("Shared Venue " + uniqueSuffix, "Address", new BigDecimal("10.0"),
                 new BigDecimal("20.0"), 5000);
@@ -196,7 +192,7 @@ class ConcertIntegrationTest {
                 "ROCK",
                 "PUBLICADO",
                 platformResource,
-                artist.getId());
+                artist.id());
 
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> concertsController.createConcert(resource));
@@ -206,8 +202,7 @@ class ConcertIntegrationTest {
     void testCreateConcertWithPastDate() {
         // Arrange
         String uniqueSuffix = UUID.randomUUID().toString().substring(0, 8);
-        User artist = userRepository.save(
-                new User("artist-" + uniqueSuffix + "@example.com", "artist-" + uniqueSuffix, "Artist", Role.ARTIST));
+        UserReference artist = UserReferences.register(usersContextFacade, "ARTIST");
 
         VenueResource venueResource = new VenueResource("Venue " + uniqueSuffix, "Address", new BigDecimal("10.0"),
                 new BigDecimal("20.0"), 5000);
@@ -227,7 +222,7 @@ class ConcertIntegrationTest {
                 "ROCK",
                 "PUBLICADO",
                 platformResource,
-                artist.getId());
+                artist.id());
         });
     }
 }

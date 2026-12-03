@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.relatedevents.application.internal.commandservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
@@ -43,7 +43,7 @@ class RelatedEventCommandServiceImplTest {
     ConcertRepository concertRepository;
 
     @Mock
-    UserRepository userRepository;
+    UsersContextFacade usersContextFacade;
 
     @Mock
     VenueRepository venueRepository;
@@ -57,12 +57,7 @@ class RelatedEventCommandServiceImplTest {
     Venue venue = new Venue("Estadio Nacional",latitud,longitud, "Lima",5000);
     Platform platform = new Platform("YouTube", "img");
 
-    User user = new User(
-            "artist@test.com",
-            "artist1",
-            "Roberto",
-            Role.ARTIST
-    );
+    UserReference user = UserReferences.artist(1L);
 
     Concert concert = new Concert(
             "Concierto Test",
@@ -71,7 +66,7 @@ class RelatedEventCommandServiceImplTest {
             "img",
             venue,
             ConcertStatus.PUBLICADO,
-            user,
+            user.id(),
             Genre.ROCK,
             platform
     );
@@ -94,7 +89,7 @@ class RelatedEventCommandServiceImplTest {
         when(concertRepository.findById(1L))
                 .thenReturn(Optional.of(concert));
 
-        when(userRepository.findById(1L))
+        when(usersContextFacade.findById(1L))
                 .thenReturn(Optional.of(user));
 
         when(venueRepository.findByName("Estadio Nacional"))
@@ -120,7 +115,7 @@ class RelatedEventCommandServiceImplTest {
                 EventType.AFTERPARTY,
                 venue,
                 ConcertStatus.PUBLICADO,
-                user
+                user.id()
         );
 
         UpdateRelatedEventCommand updateCommand =
@@ -159,7 +154,7 @@ class RelatedEventCommandServiceImplTest {
                 EventType.AFTERPARTY,
                 venue,
                 ConcertStatus.PUBLICADO,
-                user
+                user.id()
         );
 
         DeleteRelatedEventCommand deleteCommand =
@@ -184,15 +179,10 @@ class RelatedEventCommandServiceImplTest {
                 EventType.AFTERPARTY,
                 venue,
                 ConcertStatus.PUBLICADO,
-                user
+                user.id()
         );
 
-        User participante = new User(
-                "fan@test.com",
-                "fan1",
-                "Alan",
-                Role.FAN
-        );
+        UserReference participante = UserReferences.fan(1L);
 
         AddParticipantCommand command =
                 new AddParticipantCommand(1L, 1L);
@@ -200,7 +190,7 @@ class RelatedEventCommandServiceImplTest {
         when(relatedEventRepository.findById(1L))
                 .thenReturn(Optional.of(relatedEvent));
 
-        when(userRepository.findById(1L))
+        when(usersContextFacade.findById(1L))
                 .thenReturn(Optional.of(participante));
 
         when(relatedEventRepository.save(any(RelatedEvent.class)))
@@ -208,7 +198,7 @@ class RelatedEventCommandServiceImplTest {
 
         var result = relatedEventCommandServiceImpl.handle(command);
 
-        assertTrue(result.getParticipantes().contains(participante));
+        assertTrue(result.getParticipantes().contains(participante.id()));
     }
 
     @Test
@@ -222,17 +212,12 @@ class RelatedEventCommandServiceImplTest {
                 EventType.AFTERPARTY,
                 venue,
                 ConcertStatus.PUBLICADO,
-                user
+                user.id()
         );
 
-        User participante = new User(
-                "fan@test.com",
-                "fan1",
-                "Alan",
-                Role.FAN
-        );
+        UserReference participante = UserReferences.fan(1L);
 
-        relatedEvent.getParticipantes().add(participante);
+        relatedEvent.getParticipantes().add(participante.id());
 
         RemoveParticipantCommand command =
                 new RemoveParticipantCommand(1L, 1L);
@@ -240,14 +225,11 @@ class RelatedEventCommandServiceImplTest {
         when(relatedEventRepository.findById(1L))
                 .thenReturn(Optional.of(relatedEvent));
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(participante));
-
         when(relatedEventRepository.save(any(RelatedEvent.class)))
                 .thenAnswer(i -> i.getArgument(0));
 
         var result = relatedEventCommandServiceImpl.handle(command);
 
-        assertFalse(result.getParticipantes().contains(participante));
+        assertFalse(result.getParticipantes().contains(participante.id()));
     }
 }

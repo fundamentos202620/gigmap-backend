@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.relatedevents.interfaces.rest.transform;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.concerts.interfaces.rest.transform.VenueAssembler;
 import com.staybits.gigmapapi.relatedevents.domain.model.aggregates.RelatedEvent;
 import com.staybits.gigmapapi.relatedevents.interfaces.rest.resources.RelatedEventResource;
@@ -21,8 +20,8 @@ public class RelatedEventResourceFromEntityAssembler {
                 entity.getTipo().name(),
                 VenueAssembler.toResourceFromEntity(entity.getVenue()),
                 entity.getStatus().name(),
-                entity.getOrganizador().getId(),
-                entity.getParticipantes().stream().map(User::getId).toList()
+                entity.getOrganizadorId(),
+                List.copyOf(entity.getParticipantes())
         );
     }
 

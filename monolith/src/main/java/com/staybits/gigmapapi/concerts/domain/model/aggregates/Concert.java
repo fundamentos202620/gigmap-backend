@@ -1,7 +1,5 @@
 package com.staybits.gigmapapi.concerts.domain.model.aggregates;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
 import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
@@ -52,9 +50,8 @@ public class Concert extends AuditableAbstractAggregateRoot<Concert> {
     private ConcertStatus status;
 
     @NotNull
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -65,35 +62,26 @@ public class Concert extends AuditableAbstractAggregateRoot<Concert> {
     @JoinColumn(name = "platform_id")
     private Platform platform;
 
-    @ManyToMany
-    @JoinTable(
-        name = "concert_attendees",
-        joinColumns = @JoinColumn(name = "concert_id"),
-        inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<User> attendees = new HashSet<>();
+    @ElementCollection
+    @CollectionTable(name = "concert_attendees", joinColumns = @JoinColumn(name = "concert_id"))
+    @Column(name = "user_id", nullable = false)
+    private Set<Long> attendees = new HashSet<>();
 
     public Concert() {
         super();
     }
 
-    public Concert(String title, LocalDateTime datehour, String description, String imageUrl, Venue venue, ConcertStatus status, User user, Genre genre, Platform platform) {
+    public Concert(String title, LocalDateTime datehour, String description, String imageUrl, Venue venue, ConcertStatus status, Long userId, Genre genre, Platform platform) {
         this.title = title;
         this.datehour = datehour;
         this.description = description;
         this.imageUrl = imageUrl;
         this.venue = venue;
         this.status = status;
-        this.user = user;
+        this.userId = userId;
         this.genre = genre;
         this.platform = platform;
         this.attendees = new HashSet<>();
     }
 
-    /**
-     * Business logic to validate that the user has ARTIST role
-     */
-    public boolean isValidArtist() {
-        return this.user != null && this.user.getRole() == Role.ARTIST;
-    }
 }

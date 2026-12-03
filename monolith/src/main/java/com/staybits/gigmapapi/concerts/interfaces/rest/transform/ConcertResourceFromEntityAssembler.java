@@ -1,7 +1,7 @@
 package com.staybits.gigmapapi.concerts.interfaces.rest.transform;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.interfaces.rest.transform.UserResourceFromEntityAssembler;
+import java.util.Map;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.interfaces.rest.resources.ConcertResource;
 
@@ -11,14 +11,7 @@ import java.util.stream.Collectors;
 
 public class ConcertResourceFromEntityAssembler {
 
-    private static List<Long> toListFromHashSet(Set<User> attendees) {
-        if (attendees == null) return List.of();
-        return attendees.stream()
-                .map(User::getId)
-                .collect(Collectors.toList());
-    }
-
-    public static ConcertResource toResourceFromEntity(Concert entity) {
+    public static ConcertResource toResourceFromEntity(Concert entity, Map<Long, UserReference> artists) {
         if (entity == null) return null;
         
         return new ConcertResource(
@@ -31,15 +24,15 @@ public class ConcertResourceFromEntityAssembler {
             entity.getGenre() != null ? entity.getGenre().name() : null,
             PlatformAssembler.toResourceFromEntity(entity.getPlatform()),
             VenueAssembler.toResourceFromEntity(entity.getVenue()),
-            toListFromHashSet(entity.getAttendees()),
-            UserResourceFromEntityAssembler.toResourceFromEntity(entity.getUser())
+            entity.getAttendees() == null ? List.of() : List.copyOf(entity.getAttendees()),
+            artists.get(entity.getUserId())
         );
     }
 
-    public static List<ConcertResource> toResourcesFromEntities(List<Concert> entities) {
+    public static List<ConcertResource> toResourcesFromEntities(List<Concert> entities, Map<Long, UserReference> artists) {
         if (entities == null) return List.of();
         return entities.stream()
-                .map(ConcertResourceFromEntityAssembler::toResourceFromEntity)
+                .map(entity -> toResourceFromEntity(entity, artists))
                 .collect(Collectors.toList());
     }
 }

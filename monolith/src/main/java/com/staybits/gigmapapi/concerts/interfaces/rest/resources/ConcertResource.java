@@ -1,6 +1,6 @@
 package com.staybits.gigmapapi.concerts.interfaces.rest.resources;
 
-import com.staybits.gigmapapi.authentication.interfaces.rest.resources.UserResource;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,6 +16,6 @@ public record ConcertResource(
     PlatformResource platform,
     VenueResource venue,
     List<Long> attendees,
-    UserResource artist
+    UserReference artist
 ) {
 }

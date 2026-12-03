@@ -21,6 +21,7 @@
     <modules>
         <module>common</module>
         <module>monolith</module>
+        <module>iam-service</module>
         <module>analytics-service</module>
         <module>notifications-service</module>
         <module>gateway</module>
@@ -28,6 +29,7 @@
 
     <properties>
         <java.version>17</java.version>
+        <cucumber.version>7.20.1</cucumber.version>
         <spring-cloud.version>2025.0.0</spring-cloud.version>
     </properties>
 
@@ -37,6 +39,13 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
                 <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.cucumber</groupId>
+                <artifactId>cucumber-bom</artifactId>
+                <version>${cucumber.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

@@ -1,6 +1,6 @@
 package com.staybits.gigmapapi.relatedevents.application.internal.commandservices;
 
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.ConcertRepository;
 import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.VenueRepository;
 import com.staybits.gigmapapi.relatedevents.domain.model.aggregates.RelatedEvent;
@@ -18,16 +18,16 @@ public class RelatedEventCommandServiceImpl implements RelatedEventCommandServic
 
     private final RelatedEventRepository relatedEventRepository;
     private final ConcertRepository concertRepository;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
     private final VenueRepository venueRepository;
 
     public RelatedEventCommandServiceImpl(RelatedEventRepository relatedEventRepository,
                                          ConcertRepository concertRepository,
-                                         UserRepository userRepository,
+                                         UsersContextFacade usersContextFacade,
                                          VenueRepository venueRepository) {
         this.relatedEventRepository = relatedEventRepository;
         this.concertRepository = concertRepository;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
         this.venueRepository = venueRepository;
     }
 
@@ -36,7 +36,7 @@ public class RelatedEventCommandServiceImpl implements RelatedEventCommandServic
         var concert = concertRepository.findById(command.concertId())
                 .orElseThrow(() -> new IllegalArgumentException("Concert with id %s not found".formatted(command.concertId())));
 
-        var organizador = userRepository.findById(command.organizadorId())
+        var organizador = usersContextFacade.findById(command.organizadorId())
                 .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.organizadorId())));
 
         // Find Venue by name or create new one
@@ -51,7 +51,7 @@ public class RelatedEventCommandServiceImpl implements RelatedEventCommandServic
                 command.tipo(),
                 venue,
                 command.status(),
-                organizador
+                organizador.id()
         );
 
         return relatedEventRepository.save(relatedEvent);
@@ -96,10 +96,10 @@ public class RelatedEventCommandServiceImpl implements RelatedEventCommandServic
         var relatedEvent = relatedEventRepository.findById(command.relatedEventId())
                 .orElseThrow(() -> new IllegalArgumentException("RelatedEvent with id %s not found".formatted(command.relatedEventId())));
 
-        var user = userRepository.findById(command.userId())
+        var user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.userId())));
 
-        relatedEvent.getParticipantes().add(user);
+        relatedEvent.getParticipantes().add(user.id());
         return relatedEventRepository.save(relatedEvent);
     }
 
@@ -108,10 +108,7 @@ public class RelatedEventCommandServiceImpl implements RelatedEventCommandServic
         var relatedEvent = relatedEventRepository.findById(command.relatedEventId())
                 .orElseThrow(() -> new IllegalArgumentException("RelatedEvent with id %s not found".formatted(command.relatedEventId())));
 
-        var user = userRepository.findById(command.userId())
-                .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.userId())));
-
-        relatedEvent.getParticipantes().remove(user);
+        relatedEvent.getParticipantes().remove(command.userId());
         return relatedEventRepository.save(relatedEvent);
     }
 }

@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.relatedevents.domain.model.aggregates;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
 import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
@@ -57,24 +56,20 @@ public class RelatedEvent extends AuditableAbstractAggregateRoot<RelatedEvent> {
     private ConcertStatus status;
 
     @NotNull
-    @ManyToOne
-    @JoinColumn(name = "organizador_id", nullable = false)
-    private User organizador;
+    @Column(name = "organizador_id", nullable = false)
+    private Long organizadorId;
 
-    @ManyToMany
-    @JoinTable(
-        name = "related_event_participants",
-        joinColumns = @JoinColumn(name = "related_event_id"),
-        inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<User> participantes = new HashSet<>();
+    @ElementCollection
+    @CollectionTable(name = "related_event_participants", joinColumns = @JoinColumn(name = "related_event_id"))
+    @Column(name = "user_id", nullable = false)
+    private Set<Long> participantes = new HashSet<>();
 
     public RelatedEvent() {
         super();
     }
 
     public RelatedEvent(Concert concert, String titulo, LocalDateTime datehour, String descripcion, 
-                       EventType tipo, Venue venue, ConcertStatus status, User organizador) {
+                       EventType tipo, Venue venue, ConcertStatus status, Long organizadorId) {
         this.concert = concert;
         this.titulo = titulo;
         this.datehour = datehour;
@@ -82,7 +77,7 @@ public class RelatedEvent extends AuditableAbstractAggregateRoot<RelatedEvent> {
         this.tipo = tipo;
         this.venue = venue;
         this.status = status;
-        this.organizador = organizador;
+        this.organizadorId = organizadorId;
         this.participantes = new HashSet<>();
     }
 }

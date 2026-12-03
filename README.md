@@ -1,9 +1,8 @@
 # GigMap Backend
 
 Backend de GigMap como monorepo Maven multi-módulo. El monolito original se
-está dividiendo por etapas; el Sprint 1 extrae los contextos `analytics` y
-`notifications` a servicios independientes y añade un gateway para clientes
-externos.
+está dividiendo por etapas: el Sprint 1 extrajo `analytics` y `notifications` y
+añadió un gateway para clientes externos; el Sprint 2 extrae `iam`.
 
 ## Módulos
 
@@ -11,12 +10,14 @@ externos.
 |---|---|---|
 | `common` | Kernel compartido, seguridad JWT y configuración transversal | librería |
 | `monolith` | Contextos aún no extraídos | 8081 |
+| `iam-service` | Registro, inicio de sesión, usuarios y artistas | 8084 |
 | `analytics-service` | Captura y consulta de eventos de analítica | 8082 |
 | `notifications-service` | Tokens de dispositivo y notificaciones push | 8083 |
 | `gateway` | Spring Cloud Gateway MVC, entrada de clientes externos | 8080 |
 
 El gateway enruta:
 
+- `/api/v1/auth/**`, `/api/v1/users/**` y `/api/v1/artists/**` → `iam-service`
 - `/api/v1/analytics/**` → `analytics-service`
 - `/api/v1/notifications/**`, `/api/v1/device_tokens/**` y
   `/api/v1/device-tokens/**` → `notifications-service`
@@ -56,13 +57,19 @@ pasan por el gateway.
 
    ```bash
    curl http://localhost:8080/actuator/health
-   curl http://localhost:8081/api/v1/auth/login ...
+   curl http://localhost:8080/api/v1/auth/login ...
    ```
 
 La primera inicialización crea una base por servicio en el contenedor
-PostgreSQL: `gigmap_monolith`, `gigmap_analytics` y `gigmap_notifications`.
+PostgreSQL: `gigmap_monolith`, `gigmap_iam`, `gigmap_analytics` y
+`gigmap_notifications`.
 Los datos locales arrancan vacíos y JPA crea el esquema con
 `ddl-auto=update`.
+
+Un volumen creado antes de extraer `iam` no contiene `gigmap_iam` y conserva las
+claves foráneas hacia `users`. Usa un volumen nuevo
+(`docker compose -p <nombre> up -d --build`) o recréalo con
+`docker compose down -v`, que borra los datos locales.
 
 ## Build y tests
 
@@ -70,8 +77,9 @@ Los datos locales arrancan vacíos y JPA crea el esquema con
 mvn clean verify
 ```
 
-El build compila los cinco módulos y ejecuta las pruebas del monolito y del
-servicio de notificaciones con H2 en memoria. El pipeline de GitHub Actions
+El build compila los seis módulos y ejecuta las pruebas del monolito, de
+`iam-service` (incluidos sus escenarios Cucumber) y del servicio de
+notificaciones con H2 en memoria. El pipeline de GitHub Actions
 (`.github/workflows/ci.yml`) ejecuta el mismo comando.
 
 ## Configuración
@@ -84,7 +92,8 @@ Nada de credenciales en `application.properties`. Cada servicio lee:
 | `DB_USERNAME`, `DB_PASSWORD` | Credenciales de PostgreSQL |
 | `JWT_SECRET`, `JWT_EXPIRATION` | Firma y vigencia del JWT |
 | `SERVER_PORT` | Puerto HTTP del servicio |
-| `ANALYTICS_SERVICE_URL` | URL interna de analytics (monolito) |
+| `ANALYTICS_SERVICE_URL` | URL interna de analytics (iam) |
+| `IAM_SERVICE_URL` | URL interna de iam (monolito) |
 | `NOTIFICATIONS_SERVICE_URL` | URL interna de notifications (monolito) |
 | `FIREBASE_CREDENTIALS_PATH` | Ruta del JSON de Firebase (notifications) |
 
@@ -93,6 +102,7 @@ Nada de credenciales en `application.properties`. Cada servicio lee:
 ```
 common/                 kernel compartido y seguridad
 monolith/               contextos pendientes de extracción
+iam-service/            servicio de identidad y usuarios
 analytics-service/      servicio de analítica
 notifications-service/  servicio de notificaciones
 gateway/                gateway MVC
@@ -101,5 +111,6 @@ docs/adr/               decisiones de arquitectura
 secrets/                cuenta de servicio de Firebase (no versionada)
 ```
 
-La decisión de arquitectura del Sprint 1 está documentada en
-[`docs/adr/0001-sprint-1-microservices-extraction.md`](docs/adr/0001-sprint-1-microservices-extraction.md).
+Las decisiones de arquitectura están documentadas en
+[`docs/adr/0001-sprint-1-microservices-extraction.md`](docs/adr/0001-sprint-1-microservices-extraction.md)
+y [`docs/adr/0002-iam-service-extraction.md`](docs/adr/0002-iam-service-extraction.md).

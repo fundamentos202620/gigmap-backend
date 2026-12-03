@@ -1,7 +1,7 @@
 package com.staybits.gigmapapi.communities.application.internal.commandservices;
 
 import org.springframework.stereotype.Service;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.communities.domain.model.commands.AddReactionCommand;
 import com.staybits.gigmapapi.communities.domain.model.commands.RemoveReactionCommand;
 import com.staybits.gigmapapi.communities.domain.model.entities.Reaction;
@@ -10,21 +10,21 @@ import com.staybits.gigmapapi.communities.infrastructure.persistence.jpa.reposit
 
 @Service
 public class ReactionCommandServiceImpl implements ReactionCommandService {
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
     private final ReactionRepository reactionRepository;
 
-    public ReactionCommandServiceImpl(UserRepository userRepository, ReactionRepository reactionRepository) {
-        this.userRepository = userRepository;
+    public ReactionCommandServiceImpl(UsersContextFacade usersContextFacade, ReactionRepository reactionRepository) {
+        this.usersContextFacade = usersContextFacade;
         this.reactionRepository = reactionRepository;
     }
 
     @Override
     public Reaction handle(AddReactionCommand command) {
-        var user = userRepository.findById(command.userId())
+        var user = usersContextFacade.findById(command.userId())
                 .orElseThrow(
                         () -> new IllegalArgumentException("User with id " + command.userId() + " does not exist"));
 
-        var reaction = new Reaction(command.emoji(), user, command.threadId(), command.commentId());
+        var reaction = new Reaction(command.emoji(), user.id(), command.threadId(), command.commentId());
 
         try {
             return reactionRepository.save(reaction);

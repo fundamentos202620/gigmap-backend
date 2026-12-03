@@ -1,15 +1,12 @@
 package com.staybits.gigmapapi.notifications.infrastructure.rest;
 
 import com.staybits.gigmapapi.notifications.interfaces.acl.NotificationsContextFacade;
+import com.staybits.gigmapapi.shared.infrastructure.rest.ServiceRestClientFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
 
@@ -24,7 +21,7 @@ public class RestNotificationsContextFacadeAdapter implements NotificationsConte
 
     public RestNotificationsContextFacadeAdapter(
             @Value("${NOTIFICATIONS_SERVICE_URL:http://localhost:8083}") String baseUrl) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        this.restClient = ServiceRestClientFactory.create(baseUrl);
     }
 
     @Override
@@ -47,17 +44,12 @@ public class RestNotificationsContextFacadeAdapter implements NotificationsConte
 
     private void post(String path, Object payload) {
         try {
-            var request = restClient.post()
+            restClient.post()
                     .uri(path)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload);
-
-            String authorization = currentAuthorization();
-            if (authorization != null) {
-                request.header(HttpHeaders.AUTHORIZATION, authorization);
-            }
-
-            request.retrieve().toBodilessEntity();
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
         } catch (RestClientResponseException e) {
             throw new IllegalStateException(
                     "Notifications service rejected request to " + path + ": " + e.getStatusCode(), e);
@@ -65,14 +57,6 @@ public class RestNotificationsContextFacadeAdapter implements NotificationsConte
             throw new IllegalStateException(
                     "Notifications service is unreachable at " + path, e);
         }
-    }
-
-    private static String currentAuthorization() {
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        if (attributes instanceof ServletRequestAttributes servletAttributes) {
-            return servletAttributes.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
-        }
-        return null;
     }
 
     private record NewPostPayload(Long postId, String postContent, String communityName, String username, Long userId) {

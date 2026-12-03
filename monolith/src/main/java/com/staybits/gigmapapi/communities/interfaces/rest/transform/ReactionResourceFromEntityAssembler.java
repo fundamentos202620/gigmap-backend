@@ -8,7 +8,7 @@ public class ReactionResourceFromEntityAssembler {
         return new ReactionResource(
             reaction.getId(),
             reaction.getEmoji().name(),
-            reaction.getUser().getId(),
+            reaction.getUserId(),
             reaction.getThreadId(),
             reaction.getCommentId()
         );

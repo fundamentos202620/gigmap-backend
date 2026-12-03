@@ -10,7 +10,7 @@ public class ThreadResourceFromEntityAssembler {
         return new ThreadResource(
             thread.getId(),
             thread.getCommunity().getId(),
-            thread.getUser().getId(),
+            thread.getUserId(),
             thread.getTitle(),
             thread.getContent(),
             thread.getImageUrl(),

@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.communities.application.internal.commandservices;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.communities.domain.model.aggregates.Community;
 import com.staybits.gigmapapi.communities.domain.model.commands.*;
 import com.staybits.gigmapapi.communities.infrastructure.persistence.jpa.repositories.CommunityRepository;
@@ -25,7 +25,7 @@ class CommunityCommandServiceImplTest {
         @Mock
         CommunityRepository communityRepository;
         @Mock
-        UserRepository userRepository;
+        UsersContextFacade usersContextFacade;
         @InjectMocks
         CommunityCommandServiceImpl communityCommandServiceImpl;
         CreateCommunityCommand command = new CreateCommunityCommand("ComunidadTesting", "img", "La mejor", "ROCK");
@@ -85,15 +85,11 @@ class CommunityCommandServiceImplTest {
 
                 Community community = new Community(command);
 
-                User user = new User(
-                                "correo@prueba",
-                                "user1",
-                                "Roberto",
-                                Role.FAN);
+                UserReference user = UserReferences.fan(1L);
 
                 JoinCommunityCommand joinCommand = new JoinCommunityCommand(1L, 1L);
 
-                when(userRepository.findById(1L))
+                when(usersContextFacade.findById(1L))
                                 .thenReturn(Optional.of(user));
 
                 when(communityRepository.findById(1L))
@@ -102,42 +98,29 @@ class CommunityCommandServiceImplTest {
                 when(communityRepository.save(any(Community.class)))
                                 .thenReturn(community);
 
-                when(userRepository.save(any(User.class)))
-                                .thenReturn(user);
-
                 communityCommandServiceImpl.handle(joinCommand);
 
-                assertTrue(community.getMembers().contains(user));
+                assertTrue(community.getMembers().contains(user.id()));
 
-                assertTrue(user.getCommunitiesJoined().contains(community));
         }
 
         @Test
         void Test_LeaveCommunity() {
 
                 Community community = new Community(command);
-                User user = mock(User.class);
-
-                when(user.getId()).thenReturn(1L);
+                UserReference user = UserReferences.fan(1L);
 
                 LeaveCommunityCommand leaveCommand = new LeaveCommunityCommand(1L, 1L);
+                community.getMembers().add(user.id());
 
-                when(user.getCommunitiesJoined()).thenReturn(new ArrayList<>());
-                community.getMembers().add(user);
-                user.getCommunitiesJoined().add(community);
-
-                when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+                when(usersContextFacade.findById(1L)).thenReturn(Optional.of(user));
                 when(communityRepository.findById(1L)).thenReturn(Optional.of(community));
 
                 when(communityRepository.save(any(Community.class)))
                                 .thenReturn(community);
 
-                when(userRepository.save(any(User.class)))
-                                .thenReturn(user);
-
                 communityCommandServiceImpl.handle(leaveCommand);
 
-                assertFalse(community.getMembers().contains(user));
-                assertFalse(user.getCommunitiesJoined().contains(community));
+                assertFalse(community.getMembers().contains(user.id()));
         }
 }

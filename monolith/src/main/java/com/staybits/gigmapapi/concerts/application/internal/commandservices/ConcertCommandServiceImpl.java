@@ -1,6 +1,6 @@
 package com.staybits.gigmapapi.concerts.application.internal.commandservices;
   
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.domain.model.commands.AddAttendeeCommand;
 import com.staybits.gigmapapi.concerts.domain.model.commands.CreateConcertCommand;
@@ -23,21 +23,21 @@ import org.springframework.stereotype.Service;
 public class ConcertCommandServiceImpl implements ConcertCommandService {
 
     private final ConcertRepository concertRepository;
-    private final UserRepository userRepository;
+    private final UsersContextFacade usersContextFacade;
     private final VenueRepository venueRepository;
     private final PlatformRepository platformRepository;
 
-    public ConcertCommandServiceImpl(ConcertRepository concertRepository, UserRepository userRepository, 
+    public ConcertCommandServiceImpl(ConcertRepository concertRepository, UsersContextFacade usersContextFacade, 
                                      VenueRepository venueRepository, PlatformRepository platformRepository) {
         this.concertRepository = concertRepository;
-        this.userRepository = userRepository;
+        this.usersContextFacade = usersContextFacade;
         this.venueRepository = venueRepository;
         this.platformRepository = platformRepository;
     }
 
     @Override
     public Concert handle(CreateConcertCommand command) {
-        var user = userRepository.findById(command.userId())
+        var user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.userId())));
 
         // Find Venue by name or create new one
@@ -60,13 +60,13 @@ public class ConcertCommandServiceImpl implements ConcertCommandService {
                 command.imageUrl(),
                 venue,
                 command.status(),
-                user,
+                user.id(),
                 command.genre(),
                 platform
         );
 
         // Validate that the user is an artist
-        if (!concert.isValidArtist()) {
+        if (!user.hasArtistRole()) {
             throw new IllegalArgumentException("User must have ARTIST role to create a concert");
         }
 
@@ -118,10 +118,10 @@ public class ConcertCommandServiceImpl implements ConcertCommandService {
         var concert = concertRepository.findById(command.concertId())
                 .orElseThrow(() -> new IllegalArgumentException("Concert with id %s not found".formatted(command.concertId())));
         
-        var user = userRepository.findById(command.userId())
+        var user = usersContextFacade.findById(command.userId())
                 .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.userId())));
         
-        concert.getAttendees().add(user);
+        concert.getAttendees().add(user.id());
         return concertRepository.save(concert);
     }
 
@@ -130,10 +130,7 @@ public class ConcertCommandServiceImpl implements ConcertCommandService {
         var concert = concertRepository.findById(command.concertId())
                 .orElseThrow(() -> new IllegalArgumentException("Concert with id %s not found".formatted(command.concertId())));
         
-        var user = userRepository.findById(command.userId())
-                .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.userId())));
-        
-        concert.getAttendees().remove(user);
+        concert.getAttendees().remove(command.userId());
         return concertRepository.save(concert);
     }
 }

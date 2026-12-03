@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.connections.application;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
-import com.staybits.gigmapapi.authentication.domain.model.valueobjects.Role;
-import com.staybits.gigmapapi.authentication.infrastructure.persistence.jpa.repositories.UserRepository;
+import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
+import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
+import com.staybits.gigmapapi.support.UserReferences;
 import com.staybits.gigmapapi.connections.domain.model.aggregates.Connection;
 import com.staybits.gigmapapi.connections.domain.model.aggregates.ConnectionRequest;
 import com.staybits.gigmapapi.connections.domain.model.commands.AcceptConnectionRequestCommand;
@@ -33,30 +33,30 @@ class ConnectionCommandServiceImplTest {
     ConnectionRepository connectionRepository;
 
     @Mock
-    UserRepository userRepository;
+    UsersContextFacade usersContextFacade;
 
     @InjectMocks
     ConnectionCommandServiceImpl connectionCommandService;
 
     @Test
     void Test_CreateRequest_Success() {
-        User requester = new User("requester@test.com", "requester", "Requester", Role.FAN);
-        User target = new User("target@test.com", "target", "Target", Role.FAN);
+        UserReference requester = UserReferences.fan(1L);
+        UserReference target = UserReferences.fan(2L);
 
         when(connectionRepository.areConnected(1L, 2L)).thenReturn(false);
         when(connectionRequestRepository.existsByRequesterIdAndTargetIdAndStatus(1L, 2L, ConnectionRequestStatus.PENDING)).thenReturn(false);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(requester));
-        when(userRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(usersContextFacade.findById(1L)).thenReturn(Optional.of(requester));
+        when(usersContextFacade.findById(2L)).thenReturn(Optional.of(target));
 
-        ConnectionRequest requestToSave = new ConnectionRequest(requester, target);
+        ConnectionRequest requestToSave = new ConnectionRequest(requester.id(), target.id());
         when(connectionRequestRepository.save(any(ConnectionRequest.class))).thenReturn(requestToSave);
 
         var result = connectionCommandService.createRequest(new CreateConnectionRequestCommand(1L, 2L));
 
         assertNotNull(result);
         assertEquals(ConnectionRequestStatus.PENDING, result.getStatus());
-        assertEquals(requester, result.getRequester());
-        assertEquals(target, result.getTarget());
+        assertEquals(requester.id(), result.getRequesterId());
+        assertEquals(target.id(), result.getTargetId());
     }
 
     @Test
@@ -84,12 +84,10 @@ class ConnectionCommandServiceImplTest {
 
     @Test
     void Test_AcceptRequest_Success() {
-        User requester = mock(User.class);
-        User target = mock(User.class);
-        when(requester.getId()).thenReturn(3L);
-        when(target.getId()).thenReturn(5L);
+        UserReference requester = UserReferences.fan(3L);
+        UserReference target = UserReferences.fan(5L);
 
-        ConnectionRequest request = new ConnectionRequest(requester, target);
+        ConnectionRequest request = new ConnectionRequest(requester.id(), target.id());
         when(connectionRequestRepository.findById(1L)).thenReturn(Optional.of(request));
         when(connectionRequestRepository.save(any(ConnectionRequest.class))).thenReturn(request);
         when(connectionRepository.save(any(Connection.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -112,9 +110,9 @@ class ConnectionCommandServiceImplTest {
 
     @Test
     void Test_RejectRequest_Success() {
-        User requester = mock(User.class);
-        User target = mock(User.class);
-        ConnectionRequest request = new ConnectionRequest(requester, target);
+        UserReference requester = UserReferences.fan(3L);
+        UserReference target = UserReferences.fan(5L);
+        ConnectionRequest request = new ConnectionRequest(requester.id(), target.id());
 
         when(connectionRequestRepository.findById(1L)).thenReturn(Optional.of(request));
         when(connectionRequestRepository.save(any(ConnectionRequest.class))).thenReturn(request);

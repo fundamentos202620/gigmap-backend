@@ -10,8 +10,8 @@ public class ConnectionRequestResourceFromEntityAssembler {
         if (entity == null) return null;
         return new ConnectionRequestResource(
                 entity.getId(),
-                entity.getRequester().getId(),
-                entity.getTarget().getId(),
+                entity.getRequesterId(),
+                entity.getTargetId(),
                 entity.getStatus().name(),
                 entity.getCreatedAt() != null ? entity.getCreatedAt().toString() : null
         );

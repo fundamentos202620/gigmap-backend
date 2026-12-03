@@ -94,7 +94,7 @@ class CommunityQueryServiceImplTest {
         GetAllCommunitiesJoinedByUserIdQuery query =
                 new GetAllCommunitiesJoinedByUserIdQuery(1L);
 
-        when(communityRepository.findByMembers_Id(1L))
+        when(communityRepository.findByMembersContaining(1L))
                 .thenReturn(communities);
 
         List<Community> result =

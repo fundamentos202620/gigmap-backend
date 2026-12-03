@@ -1,6 +1,5 @@
 package com.staybits.gigmapapi.concerts.application.internal.schedulers;
 
-import com.staybits.gigmapapi.authentication.domain.model.aggregates.User;
 import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
 import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.ConcertRepository;
 import com.staybits.gigmapapi.notifications.interfaces.acl.NotificationsContextFacade;
@@ -37,9 +36,9 @@ public class ConcertReminderScheduler {
         List<Concert> upcomingConcerts = concertRepository.findByDatehourBetween(startWindow, endWindow);
 
         for (Concert concert : upcomingConcerts) {
-            for (User attendee : concert.getAttendees()) {
+            for (Long attendeeId : concert.getAttendees()) {
                 notificationsContextFacade.sendConcertReminder(
-                        attendee.getId(),
+                        attendeeId,
                         concert.getId(),
                         concert.getTitle(),
                         concert.getVenue().getName(),

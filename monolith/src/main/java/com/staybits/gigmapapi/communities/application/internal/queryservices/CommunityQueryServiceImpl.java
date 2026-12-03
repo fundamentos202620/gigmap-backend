@@ -32,6 +32,6 @@ public class CommunityQueryServiceImpl implements CommunityQueryService {
 
     @Override
     public List<Community> handle(GetAllCommunitiesJoinedByUserIdQuery query) {
-        return this.communityRepository.findByMembers_Id(query.userId());
+        return this.communityRepository.findByMembersContaining(query.userId());
     }
 }
