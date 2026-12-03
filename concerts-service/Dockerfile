@@ -11,6 +11,6 @@ RUN mvn -q -N install -f pom.xml \
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=build /workspace/concerts-service/target/concerts-service-0.0.1-SNAPSHOT.jar /app/concerts-service.jar
+COPY --from=build /workspace/concerts-service/target/concerts-service-1.0.0.jar /app/concerts-service.jar
 EXPOSE 8085
 ENTRYPOINT [ "java", "-jar", "/app/concerts-service.jar" ]
