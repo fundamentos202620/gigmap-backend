@@ -23,6 +23,7 @@
         <module>monolith</module>
         <module>iam-service</module>
         <module>concerts-service</module>
+        <module>communities-service</module>
         <module>analytics-service</module>
         <module>notifications-service</module>
         <module>gateway</module>
