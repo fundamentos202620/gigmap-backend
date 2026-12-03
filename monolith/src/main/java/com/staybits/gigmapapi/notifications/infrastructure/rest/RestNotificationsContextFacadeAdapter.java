@@ -8,8 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
-import java.time.LocalDateTime;
-
 /**
  * Anti-corruption adapter that fulfils the notifications facade by calling the
  * notifications microservice over REST.
@@ -28,12 +26,6 @@ public class RestNotificationsContextFacadeAdapter implements NotificationsConte
     public void notifyAllUsersOfNewPost(Long postId, String postContent, String communityName, String username, Long userId) {
         post("/api/v1/internal/notifications/new-post",
                 new NewPostPayload(postId, postContent, communityName, username, userId));
-    }
-
-    @Override
-    public void sendConcertReminder(Long userId, Long concertId, String concertTitle, String venueName, LocalDateTime dateTime) {
-        post("/api/v1/internal/notifications/concert-reminder",
-                new ConcertReminderPayload(userId, concertId, concertTitle, venueName, dateTime));
     }
 
     @Override
@@ -60,10 +52,6 @@ public class RestNotificationsContextFacadeAdapter implements NotificationsConte
     }
 
     private record NewPostPayload(Long postId, String postContent, String communityName, String username, Long userId) {
-    }
-
-    private record ConcertReminderPayload(Long userId, Long concertId, String concertTitle, String venueName,
-            LocalDateTime dateTime) {
     }
 
     private record PostLikePayload(Long authorId, String likerUsername, Long postId) {

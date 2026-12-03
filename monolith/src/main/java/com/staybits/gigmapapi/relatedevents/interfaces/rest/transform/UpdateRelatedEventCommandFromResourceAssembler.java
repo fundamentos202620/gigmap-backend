@@ -1,7 +1,7 @@
 package com.staybits.gigmapapi.relatedevents.interfaces.rest.transform;
 
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
-import com.staybits.gigmapapi.concerts.interfaces.rest.transform.VenueAssembler;
+import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventStatus;
+import com.staybits.gigmapapi.relatedevents.interfaces.rest.transform.VenueAssembler;
 import com.staybits.gigmapapi.relatedevents.domain.model.commands.UpdateRelatedEventCommand;
 import com.staybits.gigmapapi.relatedevents.interfaces.rest.resources.UpdateRelatedEventResource;
 
@@ -16,7 +16,7 @@ public class UpdateRelatedEventCommandFromResourceAssembler {
                 resource.datehour(),
                 resource.descripcion(),
                 VenueAssembler.toEntityFromResource(resource.venue()),
-                ConcertStatus.valueOf(resource.status())
+                EventStatus.valueOf(resource.status())
         );
     }
 }

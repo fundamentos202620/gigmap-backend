@@ -1,8 +1,8 @@
 package com.staybits.gigmapapi.relatedevents.application.internal.commandservices;
 
 import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.ConcertRepository;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.VenueRepository;
+import com.staybits.gigmapapi.concerts.interfaces.acl.ConcertsContextFacade;
+import com.staybits.gigmapapi.relatedevents.infrastructure.persistence.jpa.repositories.VenueRepository;
 import com.staybits.gigmapapi.relatedevents.domain.model.aggregates.RelatedEvent;
 import com.staybits.gigmapapi.relatedevents.domain.model.commands.AddParticipantCommand;
 import com.staybits.gigmapapi.relatedevents.domain.model.commands.CreateRelatedEventCommand;
@@ -17,24 +17,25 @@ import org.springframework.stereotype.Service;
 public class RelatedEventCommandServiceImpl implements RelatedEventCommandService {
 
     private final RelatedEventRepository relatedEventRepository;
-    private final ConcertRepository concertRepository;
+    private final ConcertsContextFacade concertsContextFacade;
     private final UsersContextFacade usersContextFacade;
     private final VenueRepository venueRepository;
 
     public RelatedEventCommandServiceImpl(RelatedEventRepository relatedEventRepository,
-                                         ConcertRepository concertRepository,
+                                         ConcertsContextFacade concertsContextFacade,
                                          UsersContextFacade usersContextFacade,
                                          VenueRepository venueRepository) {
         this.relatedEventRepository = relatedEventRepository;
-        this.concertRepository = concertRepository;
+        this.concertsContextFacade = concertsContextFacade;
         this.usersContextFacade = usersContextFacade;
         this.venueRepository = venueRepository;
     }
 
     @Override
     public RelatedEvent handle(CreateRelatedEventCommand command) {
-        var concert = concertRepository.findById(command.concertId())
-                .orElseThrow(() -> new IllegalArgumentException("Concert with id %s not found".formatted(command.concertId())));
+        if (!concertsContextFacade.existsById(command.concertId())) {
+            throw new IllegalArgumentException("Concert with id %s not found".formatted(command.concertId()));
+        }
 
         var organizador = usersContextFacade.findById(command.organizadorId())
                 .orElseThrow(() -> new IllegalArgumentException("User with id %s not found".formatted(command.organizadorId())));
@@ -44,7 +45,7 @@ public class RelatedEventCommandServiceImpl implements RelatedEventCommandServic
                 .orElseGet(() -> venueRepository.save(command.venue()));
 
         var relatedEvent = new RelatedEvent(
-                concert,
+                command.concertId(),
                 command.titulo(),
                 command.datehour(),
                 command.descripcion(),

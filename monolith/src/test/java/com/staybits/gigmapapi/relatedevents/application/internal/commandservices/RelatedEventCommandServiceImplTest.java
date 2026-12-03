@@ -1,15 +1,12 @@
 package com.staybits.gigmapapi.relatedevents.application.internal.commandservices;
 
+import com.staybits.gigmapapi.concerts.interfaces.acl.ConcertsContextFacade;
 import com.staybits.gigmapapi.iam.interfaces.acl.UserReference;
 import com.staybits.gigmapapi.iam.interfaces.acl.UsersContextFacade;
 import com.staybits.gigmapapi.support.UserReferences;
-import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
-import com.staybits.gigmapapi.concerts.domain.model.entities.Platform;
-import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.Genre;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.ConcertRepository;
-import com.staybits.gigmapapi.concerts.infrastructure.persistence.jpa.repositories.VenueRepository;
+import com.staybits.gigmapapi.relatedevents.domain.model.entities.Venue;
+import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventStatus;
+import com.staybits.gigmapapi.relatedevents.infrastructure.persistence.jpa.repositories.VenueRepository;
 import com.staybits.gigmapapi.relatedevents.domain.model.aggregates.RelatedEvent;
 import com.staybits.gigmapapi.relatedevents.domain.model.commands.AddParticipantCommand;
 import com.staybits.gigmapapi.relatedevents.domain.model.commands.CreateRelatedEventCommand;
@@ -40,7 +37,7 @@ class RelatedEventCommandServiceImplTest {
     RelatedEventRepository relatedEventRepository;
 
     @Mock
-    ConcertRepository concertRepository;
+    ConcertsContextFacade concertsContextFacade;
 
     @Mock
     UsersContextFacade usersContextFacade;
@@ -55,21 +52,8 @@ class RelatedEventCommandServiceImplTest {
     BigDecimal longitud = new BigDecimal(100);
 
     Venue venue = new Venue("Estadio Nacional",latitud,longitud, "Lima",5000);
-    Platform platform = new Platform("YouTube", "img");
 
     UserReference user = UserReferences.artist(1L);
-
-    Concert concert = new Concert(
-            "Concierto Test",
-            LocalDateTime.now(),
-            "Descripcion",
-            "img",
-            venue,
-            ConcertStatus.PUBLICADO,
-            user.id(),
-            Genre.ROCK,
-            platform
-    );
 
     CreateRelatedEventCommand createCommand =
             new CreateRelatedEventCommand(
@@ -79,15 +63,14 @@ class RelatedEventCommandServiceImplTest {
                     "Descripcion evento",
                     EventType.AFTERPARTY,
                     venue,
-                    ConcertStatus.PUBLICADO,
+                    EventStatus.PUBLICADO,
                     1L
             );
 
     @Test
     void Test_CreateRelatedEvent() {
 
-        when(concertRepository.findById(1L))
-                .thenReturn(Optional.of(concert));
+        when(concertsContextFacade.existsById(1L)).thenReturn(true);
 
         when(usersContextFacade.findById(1L))
                 .thenReturn(Optional.of(user));
@@ -108,13 +91,13 @@ class RelatedEventCommandServiceImplTest {
     void Test_UpdateRelatedEvent() {
 
         RelatedEvent relatedEvent = new RelatedEvent(
-                concert,
+                1L,
                 "Evento",
                 LocalDateTime.now(),
                 "Descripcion",
                 EventType.AFTERPARTY,
                 venue,
-                ConcertStatus.PUBLICADO,
+                EventStatus.PUBLICADO,
                 user.id()
         );
 
@@ -125,7 +108,7 @@ class RelatedEventCommandServiceImplTest {
                         LocalDateTime.now(),
                         "Nueva descripcion",
                         venue,
-                        ConcertStatus.PUBLICADO
+                        EventStatus.PUBLICADO
                 );
 
         when(relatedEventRepository.findById(1L))
@@ -147,13 +130,13 @@ class RelatedEventCommandServiceImplTest {
     void Test_DeleteRelatedEvent() {
 
         RelatedEvent relatedEvent = new RelatedEvent(
-                concert,
+                1L,
                 "Evento",
                 LocalDateTime.now(),
                 "Descripcion",
                 EventType.AFTERPARTY,
                 venue,
-                ConcertStatus.PUBLICADO,
+                EventStatus.PUBLICADO,
                 user.id()
         );
 
@@ -172,13 +155,13 @@ class RelatedEventCommandServiceImplTest {
     void Test_AddParticipant() {
 
         RelatedEvent relatedEvent = new RelatedEvent(
-                concert,
+                1L,
                 "Evento",
                 LocalDateTime.now(),
                 "Descripcion",
                 EventType.AFTERPARTY,
                 venue,
-                ConcertStatus.PUBLICADO,
+                EventStatus.PUBLICADO,
                 user.id()
         );
 
@@ -205,13 +188,13 @@ class RelatedEventCommandServiceImplTest {
     void Test_RemoveParticipant() {
 
         RelatedEvent relatedEvent = new RelatedEvent(
-                concert,
+                1L,
                 "Evento",
                 LocalDateTime.now(),
                 "Descripcion",
                 EventType.AFTERPARTY,
                 venue,
-                ConcertStatus.PUBLICADO,
+                EventStatus.PUBLICADO,
                 user.id()
         );
 
@@ -231,5 +214,12 @@ class RelatedEventCommandServiceImplTest {
         var result = relatedEventCommandServiceImpl.handle(command);
 
         assertFalse(result.getParticipantes().contains(participante.id()));
+    }
+
+    @Test
+    void Test_CreateRelatedEvent_WithUnknownConcert() {
+        when(concertsContextFacade.existsById(1L)).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () -> relatedEventCommandServiceImpl.handle(createCommand));
     }
 }

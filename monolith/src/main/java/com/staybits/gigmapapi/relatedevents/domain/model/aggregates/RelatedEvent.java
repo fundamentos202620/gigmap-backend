@@ -1,8 +1,7 @@
 package com.staybits.gigmapapi.relatedevents.domain.model.aggregates;
 
-import com.staybits.gigmapapi.concerts.domain.model.aggregates.Concert;
-import com.staybits.gigmapapi.concerts.domain.model.entities.Venue;
-import com.staybits.gigmapapi.concerts.domain.model.valueobjects.ConcertStatus;
+import com.staybits.gigmapapi.relatedevents.domain.model.entities.Venue;
+import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventStatus;
 import com.staybits.gigmapapi.relatedevents.domain.model.valueobjects.EventType;
 import com.staybits.gigmapapi.shared.domain.model.aggregates.AuditableAbstractAggregateRoot;
 import jakarta.persistence.*;
@@ -23,9 +22,8 @@ import java.util.Set;
 public class RelatedEvent extends AuditableAbstractAggregateRoot<RelatedEvent> {
 
     @NotNull
-    @ManyToOne
-    @JoinColumn(name = "concert_id", nullable = false)
-    private Concert concert;
+    @Column(name = "concert_id", nullable = false)
+    private Long concertId;
 
     @NotNull
     @Size(max = 200)
@@ -53,7 +51,7 @@ public class RelatedEvent extends AuditableAbstractAggregateRoot<RelatedEvent> {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ConcertStatus status;
+    private EventStatus status;
 
     @NotNull
     @Column(name = "organizador_id", nullable = false)
@@ -68,9 +66,9 @@ public class RelatedEvent extends AuditableAbstractAggregateRoot<RelatedEvent> {
         super();
     }
 
-    public RelatedEvent(Concert concert, String titulo, LocalDateTime datehour, String descripcion, 
-                       EventType tipo, Venue venue, ConcertStatus status, Long organizadorId) {
-        this.concert = concert;
+    public RelatedEvent(Long concertId, String titulo, LocalDateTime datehour, String descripcion, 
+                       EventType tipo, Venue venue, EventStatus status, Long organizadorId) {
+        this.concertId = concertId;
         this.titulo = titulo;
         this.datehour = datehour;
         this.descripcion = descripcion;

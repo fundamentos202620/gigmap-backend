@@ -34,6 +34,7 @@ services:
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
       JPA_SHOW_SQL: "false"
       IAM_SERVICE_URL: http://iam-service:8084
+      CONCERTS_SERVICE_URL: http://concerts-service:8085
       NOTIFICATIONS_SERVICE_URL: http://notifications-service:8083
     ports:
       - "8081:8081"
@@ -58,6 +59,28 @@ services:
       ANALYTICS_SERVICE_URL: http://analytics-service:8082
     ports:
       - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  concerts-service:
+    build:
+      context: .
+      dockerfile: concerts-service/Dockerfile
+    container_name: gigmap-concerts
+    environment:
+      SERVER_PORT: 8085
+      DB_URL: jdbc:postgresql://postgres:5432/gigmap_concerts
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      JPA_SHOW_SQL: "false"
+      IAM_SERVICE_URL: http://iam-service:8084
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:8083
+    ports:
+      - "8085:8085"
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,6 +137,7 @@ services:
     environment:
       SERVER_PORT: 8080
       IAM_SERVICE_URL: http://iam-service:8084
+      CONCERTS_SERVICE_URL: http://concerts-service:8085
       ANALYTICS_SERVICE_URL: http://analytics-service:8082
       NOTIFICATIONS_SERVICE_URL: http://notifications-service:8083
       MONOLITH_URL: http://monolith:8081
@@ -122,6 +146,7 @@ services:
     depends_on:
       - monolith
       - iam-service
+      - concerts-service
       - analytics-service
       - notifications-service
     restart: unless-stopped

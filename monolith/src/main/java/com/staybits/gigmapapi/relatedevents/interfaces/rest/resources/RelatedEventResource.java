@@ -1,6 +1,6 @@
 package com.staybits.gigmapapi.relatedevents.interfaces.rest.resources;
 
-import com.staybits.gigmapapi.concerts.interfaces.rest.resources.VenueResource;
+import com.staybits.gigmapapi.relatedevents.interfaces.rest.resources.VenueResource;
 
 import java.time.LocalDateTime;
 import java.util.List;
