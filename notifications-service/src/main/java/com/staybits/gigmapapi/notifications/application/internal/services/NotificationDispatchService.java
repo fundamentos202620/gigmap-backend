@@ -18,7 +18,7 @@ import com.staybits.gigmapapi.notifications.infrastructure.persistence.jpa.repos
 
 /**
  * Application service that orchestrates notification persistence and push delivery.
- * It is invoked by the internal REST controller exposed for the monolith.
+ * It is invoked by the internal REST controller exposed for other services.
  */
 @Service
 public class NotificationDispatchService {

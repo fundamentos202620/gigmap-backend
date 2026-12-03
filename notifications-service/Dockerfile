@@ -11,6 +11,6 @@ RUN mvn -q -N install -f pom.xml \
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=build /workspace/notifications-service/target/notifications-service-0.0.1-SNAPSHOT.jar /app/notifications-service.jar
+COPY --from=build /workspace/notifications-service/target/notifications-service-1.0.0.jar /app/notifications-service.jar
 EXPOSE 8083
 ENTRYPOINT [ "java", "-jar", "/app/notifications-service.jar" ]

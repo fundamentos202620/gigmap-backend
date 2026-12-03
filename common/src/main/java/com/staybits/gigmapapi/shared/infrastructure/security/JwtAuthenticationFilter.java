@@ -1,5 +1,7 @@
 package com.staybits.gigmapapi.shared.infrastructure.security;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +23,8 @@ import java.util.ArrayList;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+
     private final JwtService jwtService;
 
     public JwtAuthenticationFilter(JwtService jwtService) {
@@ -41,7 +45,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (jwtService.validateToken(token)) {
                     Long userId = jwtService.getUserIdFromToken(token);
                     
-                    System.out.println(":V JWT validated for user: " + userId);
                     // Create authentication object
                     UsernamePasswordAuthenticationToken authentication = 
                         new UsernamePasswordAuthenticationToken(userId, null, new ArrayList<>());
@@ -52,7 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (Exception e) {
                 // Invalid token - authentication will remain null
-                System.out.println("❌ JWT validation failed: " + e.getMessage());
+                LOGGER.debug("JWT validation failed: {}", e.getMessage());
             }
         }
         
